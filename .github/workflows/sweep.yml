@@ -42,7 +42,7 @@ jobs:
         id: matrix
         run: |
           go build -o lmc .
-          mat="$(./lmc corpus-matrix -corpus corpus -include -shards 12)"
+          mat="$(./lmc corpus-matrix -corpus corpus -include -shards 5)"
           echo "matrix=${mat}" >> "$GITHUB_OUTPUT"
 
   sweep:
