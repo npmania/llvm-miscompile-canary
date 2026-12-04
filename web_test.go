@@ -849,6 +849,34 @@ func TestAggregateAndStoreFixes(t *testing.T) {
 	if !slices.Equal(st.RetainedToolchains, []string{openInc.GoodSHA, openInc.BadSHA}) {
 		t.Fatalf("RetainedToolchains = %v, want only open incident SHAs", st.RetainedToolchains)
 	}
+	kAlpha := targetKey("alpha", platLinuxX86, profDistroO2)
+	kBeta := targetKey("beta", platLinuxX86, profDistroO2)
+	passAlpha := pkgResult{Package: "alpha", Platform: platLinuxX86, Profile: profDistroO2, Status: statusPass}
+	passBeta := pkgResult{Package: "beta", Platform: platLinuxX86, Profile: profDistroO2, Status: statusPass}
+	oldGood, newGood := "1111111111111111111111111111111111111111", "2222222222222222222222222222222222222222"
+	for _, tc := range []struct {
+		name     string
+		byTarget map[string]string
+		results  []pkgResult
+		incs     []*incident
+		expected []string
+		want     string
+	}{
+		{"partial-expected", nil, []pkgResult{passAlpha}, nil, []string{kAlpha, kBeta}, oldGood},
+		{"complete-expected-ignores-stale", map[string]string{targetKey("removed", platLinuxX86, profDistroO2): oldGood}, []pkgResult{passAlpha, passBeta}, nil, []string{kAlpha, kBeta}, newGood},
+		{"partial-fallback", map[string]string{kAlpha: oldGood, kBeta: oldGood}, []pkgResult{passAlpha}, nil, nil, oldGood},
+		{"complete-fallback", map[string]string{kAlpha: oldGood, kBeta: oldGood}, []pkgResult{passAlpha, passBeta}, nil, nil, newGood},
+		{"open-incident", nil, []pkgResult{passAlpha, passBeta}, []*incident{openInc}, []string{kAlpha, kBeta}, oldGood},
+	} {
+		cur := &state{LastGoodSHA: oldGood, LastGoodByTarget: tc.byTarget}
+		recordSweep(cur, sweep{LLVMCommit: newGood, Results: tc.results}, tc.incs, tc.expected...)
+		if cur.LastGoodSHA != tc.want {
+			t.Fatalf("%s: LastGoodSHA = %q, want %q", tc.name, cur.LastGoodSHA, tc.want)
+		}
+		if cur.targetGoodSHA("alpha", platLinuxX86, profDistroO2) != newGood {
+			t.Fatalf("%s: LastGoodByTarget[alpha] not updated", tc.name)
+		}
+	}
 
 	storeDir := t.TempDir()
 	t0 := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)

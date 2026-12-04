@@ -432,6 +432,10 @@ func cmdSweep(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 		}
 	}
 	if *storeDir != "" {
+		allRecipes, err := loadCorpus(*corpusDir)
+		if err != nil {
+			return err
+		}
 		st, err := loadState(*storeDir)
 		if err != nil {
 			return err
@@ -444,7 +448,7 @@ func cmdSweep(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 		if _, err := saveSweep(*storeDir, &rec); err != nil {
 			return err
 		}
-		recordSweep(st, rec, incs)
+		recordSweep(st, rec, incs, corpusTargetKeys(allRecipes)...)
 		if err := saveState(*storeDir, st); err != nil {
 			return err
 		}
@@ -546,7 +550,7 @@ func cmdAggregate(args []string, stdout, stderr io.Writer) error {
 	subj := fs.String("subj", "", "LLVM commit subject")
 	prev := fs.String("prev", "", "previous sweep SHA override")
 	outDir := fs.String("out", "", "optional site output dir")
-	corpusDir := fs.String("corpus", "corpus", "corpus dir for site")
+	corpusDir := fs.String("corpus", "corpus", "corpus dir for completeness check and site")
 	regOut := fs.String("reg-out", "", "optional regressions JSON output path")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -762,11 +766,21 @@ func cmdAggregate(args []string, stdout, stderr io.Writer) error {
 		LLVMCommit: *sha, LLVMSubject: sanitizeText(*subj), PreviousSHA: prevSHA,
 		StartedAt: now, CompletedAt: now, Results: results,
 	}
+	var expectedTargets []string
+	if *corpusDir != "" {
+		if info, err := os.Stat(*corpusDir); err == nil && info.IsDir() {
+			recipes, err := loadCorpus(*corpusDir)
+			if err != nil {
+				return fmt.Errorf("load corpus: %w", err)
+			}
+			expectedTargets = corpusTargetKeys(recipes)
+		}
+	}
 	sweepPath, err := saveSweep(*storeDir, &rec)
 	if err != nil {
 		return err
 	}
-	recordSweep(st, rec, incs)
+	recordSweep(st, rec, incs, expectedTargets...)
 	if err := saveState(*storeDir, st); err != nil {
 		return err
 	}

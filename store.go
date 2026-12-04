@@ -307,7 +307,23 @@ func shouldUpgradeFormal(cur, cand string) bool {
 	return candRank > 0 && candRank > formalRank(cur)
 }
 
-func recordSweep(st *state, rec sweep, incidents []*incident) {
+func corpusTargetKeys(recipes []*recipe) []string {
+	profs := standardProfiles()
+	var keys []string
+	for _, r := range recipes {
+		if r == nil {
+			continue
+		}
+		for _, plat := range r.Platforms {
+			for _, prof := range profs {
+				keys = append(keys, targetKey(r.Name, plat, prof))
+			}
+		}
+	}
+	return keys
+}
+
+func recordSweep(st *state, rec sweep, incidents []*incident, expectedTargets ...string) {
 	if st.LastGoodByTarget == nil {
 		st.LastGoodByTarget = make(map[string]string)
 	}
@@ -318,19 +334,40 @@ func recordSweep(st *state, rec sweep, incidents []*incident) {
 	st.LastSweepSHA, st.LastSweepID, st.LastSweepAt, st.UpdatedAt = rec.LLVMCommit, rec.ID, &ts, ts
 
 	anyFail := false
+	passed := make(map[string]bool, len(rec.Results))
 	for _, r := range rec.Results {
 		key := targetKey(r.Package, r.Platform, r.Profile)
 		if r.Status == statusPass {
 			st.LastGoodByTarget[key] = rec.LLVMCommit
 			delete(st.LastTriage, key)
+			passed[key] = true
 		} else {
 			anyFail = true
 		}
 	}
-	if !anyFail && len(rec.Results) > 0 && rec.LLVMCommit != "" {
-		st.LastGoodSHA = rec.LLVMCommit
-	}
 	refreshStateIncidents(st, incidents, false)
+
+	if !anyFail && len(rec.Results) > 0 && rec.LLVMCommit != "" && len(st.ActiveIncidentIDs) == 0 {
+		complete := true
+		if len(expectedTargets) > 0 {
+			for _, key := range expectedTargets {
+				if !passed[key] {
+					complete = false
+					break
+				}
+			}
+		} else {
+			for key := range st.LastGoodByTarget {
+				if !passed[key] {
+					complete = false
+					break
+				}
+			}
+		}
+		if complete {
+			st.LastGoodSHA = rec.LLVMCommit
+		}
+	}
 }
 
 func refreshStateIncidents(st *state, incidents []*incident, keepRetained bool) {

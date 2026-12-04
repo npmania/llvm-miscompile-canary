@@ -926,6 +926,36 @@ func TestCLISubcommands(t *testing.T) {
 	if !fileExists(filepath.Join(siteOut, "index.html")) || !fileExists(regOut) {
 		t.Fatal("aggregate did not write site and regressions")
 	}
+	aggStore := filepath.Join(dir, "agg-store")
+	if code := runCLI(context.Background(), []string{"lmc", "aggregate", "-frags", fragsDir, "-store", aggStore, "-sha", strings.Repeat("e", 40), "-corpus", corpusDir}, &out, &errBuf); code != 0 {
+		t.Fatalf("partial aggregate failed (%d): %s", code, errBuf.String())
+	}
+	if stAgg, err := loadState(aggStore); err != nil || stAgg.LastGoodSHA != "" {
+		t.Fatalf("partial aggregate LastGoodSHA = %q, err=%v", stAgg.LastGoodSHA, err)
+	}
+	recs, err := loadCorpus(corpusDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fullRes []pkgResult
+	for _, r := range recs {
+		for _, plat := range r.Platforms {
+			for _, prof := range standardProfiles() {
+				fullRes = append(fullRes, pkgResult{Package: r.Name, Platform: plat, Profile: prof, Status: statusPass})
+			}
+		}
+	}
+	fragsFull := filepath.Join(dir, "frags-full")
+	if err := writeResultFragment(filepath.Join(fragsFull, "all.json"), fullRes); err != nil {
+		t.Fatal(err)
+	}
+	shaFull := strings.Repeat("f", 40)
+	if code := runCLI(context.Background(), []string{"lmc", "aggregate", "-frags", fragsFull, "-store", aggStore, "-sha", shaFull, "-corpus", corpusDir}, &out, &errBuf); code != 0 {
+		t.Fatalf("full aggregate failed (%d): %s", code, errBuf.String())
+	}
+	if stAgg, err := loadState(aggStore); err != nil || stAgg.LastGoodSHA != shaFull {
+		t.Fatalf("full aggregate LastGoodSHA = %q, want %q (err=%v)", stAgg.LastGoodSHA, shaFull, err)
+	}
 	if code := runCLI(context.Background(), []string{"lmc", "sync-issues", "-store", storeDir, "-dry-run", "-quiet"}, &out, &errBuf); code != 0 {
 		t.Fatalf("sync-issues -dry-run failed (%d): %s", code, errBuf.String())
 	}
