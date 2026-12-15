@@ -1,0 +1,22 @@
+name: imath
+category: Image & HDR FP16
+repo: AcademySoftwareFoundation/Imath
+version: v3.2.3
+url: https://github.com/AcademySoftwareFoundation/Imath/archive/refs/tags/v3.2.3.tar.gz
+sha256: e10c12b3f21f45bf08e09d4215d9c7691368d747beebd840de0b6fefed2df9f8
+strip_components: 1
+lang: cxx
+timeout_min: 15
+smoke_test: ImathTest.testArithmetic
+platforms:
+  - linux-x86_64
+  - linux-aarch64
+  - linux-riscv64
+  - darwin-arm64
+description: Imath FP16 Half, 2D/3D vector, matrix, and quaternion math library
+cmake:
+  flags:
+    - -DBUILD_SHARED_LIBS=OFF
+    - -DBUILD_TESTING=ON
+    - -DPYTHON=OFF
+ctest: {}

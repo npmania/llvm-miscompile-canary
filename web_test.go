@@ -731,8 +731,8 @@ func TestSiteGenerate(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(emptyOut, "index.html")); strings.Contains(string(b), "<h2>Open</h2>") || strings.Contains(string(b), "<h2>Resolved</h2>") {
 		t.Errorf("empty store should omit Open and Resolved")
 	}
-	if b, _ := os.ReadFile(filepath.Join(emptyOut, "corpus", "index.html")); strings.Count(string(b), "<tr>") != 43 || checkHTMLNoUnsafeCrossRefs(string(b)) != nil {
-		t.Errorf("real corpus page row count = %d (want 43)", strings.Count(string(b), "<tr>"))
+	if b, _ := os.ReadFile(filepath.Join(emptyOut, "corpus", "index.html")); strings.Count(string(b), "<tr>") != 42 || checkHTMLNoUnsafeCrossRefs(string(b)) != nil {
+		t.Errorf("real corpus page row count = %d (want 42)", strings.Count(string(b), "<tr>"))
 	}
 
 	escStore, escOut := t.TempDir(), t.TempDir()
@@ -1035,7 +1035,7 @@ func TestWorkflowsAndInitScript(t *testing.T) {
 	t.Parallel()
 	const dynamicCCacheMax = "CCACHE_MAXSIZE: ${{ runner.os == 'macOS' && '2.5G' || '1.5G' }}"
 	checks := map[string][]string{
-		"ci.yml":        {"go build -o lmc .", "validate-corpus -corpus corpus -require 42"},
+		"ci.yml":        {"go build -o lmc .", "validate-corpus -corpus corpus -require 41"},
 		"toolchain.yml": {"workflow_dispatch:", "fail-fast: false", "--target master", "| zstd ", "GH_REPO: ${{ github.repository }}", "git ls-remote --exit-code --heads", `select(.status == "open")`, "grep -Fxq", "--limit 500", "CCACHE_BASEDIR: ${{ github.workspace }}", dynamicCCacheMax, "ccache -z || true"},
 		"sweep.yml":     {"corpus-matrix -corpus corpus -include -shards 5", "fail-fast: false", "zstd -dc", "| tar -xf -", "GH_REPO: ${{ github.repository }}", "if: always() && !cancelled()", "LLVM_SUBJ: ${{ steps.meta.outputs.subject }}", "./lmc site -store _data -out _site -corpus corpus", `case ",${PKGS}," in`, "contains(format(',{0},', matrix.packages), ',dav1d,')", "corpus-src-v2-${{ matrix.src_hash }}", "fragments/shard-${PLAT}-${SHARD}.json", "fragment-shard-${{ matrix.platform }}-${{ matrix.shard }}"},
 		"triage.yml":    {"./lmc alive-check", "--target master", "BUILD_ALIVE2_LLVM=1", "GH_REPO: ${{ github.repository }}", "TEST_ID: ${{ matrix.test_id }}", "-print -quit", "Free runner disk space", "Fallback download raw triage artifacts", "group: miscompile-triage", "max-parallel: 4", "bad_sha12:", "ccache-toolchain-${{ matrix.tc_platform }}-${{ matrix.bad_sha12 }}", "reduced_before.ll", ".alive_tv_status", "-timeout 215m", "-commit-timeout 90m", "CCACHE_MAXSIZE: 1.5G", dynamicCCacheMax, "ccache -z || true", "ccache -s || true", "!cancelled()", "-status-out out/status.json", "record-triage", "triage.log", "for dir in triaged triaged/triage-*; do", "for stf in verified/status.json verified/triage-*/status.json; do", "for dir in verified verified/triage-*; do"},

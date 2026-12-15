@@ -137,7 +137,16 @@ func (r *recipe) timeout() time.Duration {
 }
 
 func (r *recipe) archiveFilename() string {
-	return fmt.Sprintf("%s-%s.tar.gz", r.Name, strings.ReplaceAll(r.Version, "/", "_"))
+	u, _, _ := strings.Cut(r.URL, "?")
+	u, _, _ = strings.Cut(u, "#")
+	ext := ".tar.gz"
+	for _, s := range []string{".tar.bz2", ".tar.xz", ".tar.zst", ".tgz", ".tbz2"} {
+		if strings.HasSuffix(u, s) {
+			ext = s
+			break
+		}
+	}
+	return fmt.Sprintf("%s-%s%s", r.Name, strings.ReplaceAll(r.Version, "/", "_"), ext)
 }
 
 func loadCorpus(dir string) ([]*recipe, error) {

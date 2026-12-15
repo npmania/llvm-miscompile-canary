@@ -17,12 +17,12 @@ if ! ctest --test-dir "$BUILD_DIR" --output-on-failure --no-tests=error -E "^(ps
   status=1
 fi
 
-# psa suites share *.psa_its files in $BUILD_DIR/tests and must run serially
-rm -f "$fail_log" "$BUILD_DIR"/tests/*.psa_its
+# psa suites share *.psa_its files in tests dirs and must run serially
+rm -f "$fail_log" "$BUILD_DIR"/tests/*.psa_its "$BUILD_DIR"/tf-psa-crypto/tests/*.psa_its
 if ! ctest --test-dir "$BUILD_DIR" --output-on-failure --no-tests=error -R "^(psa_crypto|psa_its)" -j 1; then
   print_failed
   status=1
 fi
-rm -f "$BUILD_DIR"/tests/*.psa_its
+rm -f "$BUILD_DIR"/tests/*.psa_its "$BUILD_DIR"/tf-psa-crypto/tests/*.psa_its
 
 exit "$status"

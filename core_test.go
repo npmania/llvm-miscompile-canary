@@ -1693,3 +1693,29 @@ func TestSweepPackageTimeout(t *testing.T) {
 		}
 	})
 }
+
+func TestArchiveFilename(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		rec  recipe
+		want string
+	}{
+		{
+			rec:  recipe{Name: "foo", Version: "v1.0", URL: "https://example.com/foo-1.0.tar.gz"},
+			want: "foo-v1.0.tar.gz",
+		},
+		{
+			rec:  recipe{Name: "mbedtls", Version: "mbedtls-4.3.0", URL: "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0.tar.bz2"},
+			want: "mbedtls-mbedtls-4.3.0.tar.bz2",
+		},
+		{
+			rec:  recipe{Name: "bar", Version: "rel/2.0", URL: "https://example.com/bar.tar.xz?download=1"},
+			want: "bar-rel_2.0.tar.xz",
+		},
+	}
+	for _, tc := range cases {
+		if got := tc.rec.archiveFilename(); got != tc.want {
+			t.Errorf("%+v archiveFilename() = %q, want %q", tc.rec, got, tc.want)
+		}
+	}
+}

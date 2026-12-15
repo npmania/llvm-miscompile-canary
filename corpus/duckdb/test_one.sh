@@ -14,4 +14,4 @@ TEMP_DB_DIR="$BUILD_DIR/duckdb-tmp-$$"
 rm -rf "$TEMP_DB_DIR"
 trap 'rm -rf "$TEMP_DB_DIR"' EXIT
 
-"$UNITTEST" --test-dir "$SRC_DIR" --test-temp-dir "$TEMP_DB_DIR" "$1"
+"$UNITTEST" --test-dir "$SRC_DIR" --temp-dir-root "$TEMP_DB_DIR" "$1"
