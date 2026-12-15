@@ -1,0 +1,82 @@
+{
+  "id": "20261215-z3-build-07c8c7965acd",
+  "kind": "build_fail",
+  "title": "z3: compiler ICE",
+  "status": "open",
+  "confidence": "needs-review",
+  "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8",
+  "bad_sha": "07c8c7965acd6552b20a8aada3831cd06ddee34a",
+  "asan_ubsan_clean": false,
+  "conservative_flag_independent": false,
+  "error_excerpt": "[compiler ICE] Assertion failed: (BO-\u003egetRHS()-\u003eisPRValue()), function skipRValueSubobjectAdjustments, file Expr.cpp, line 119.\nPLEASE submit a bug report to  and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /Users/runner/work/_temp/tc/bin/clang++ -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/build/src -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src -O3 -DNDEBUG -std=gnu++20 -arch arm64 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -c /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_lex_facet.cpp -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -O2 -frandom-seed=718b958bf1c6c3b1 -Wno-error\n1.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x0000000106415668 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x10179d668)\n #1 0x0000000106412a68 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x10179aa68)\n #2 0x00000001064144a8 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x10179c4a8)\n #3 0x000000010634ada0 llvm::cl::opt\u003cunsigned int, false, llvm::cl::parser\u003cunsigned int\u003e\u003e::setCallback(std::__1::function\u003cvoid (unsigned int const\u0026)\u003e) (/Users/runner/work/_temp/tc/bin/clang-24+0x1016d2da0)\n #4 0x000000018e7f6744 (/usr/lib/system/libsystem_platform.dylib+0x18050a744)\n #5 0x000000018e7ec8d8 (/usr/lib/system/libsystem_pthread.dylib+0x1805008d8)\n #6 0x000000018e6f2978 (/usr/lib/system/libsystem_c.dylib+0x180406978)\n #7 0x000000018e6f1bd4 (/usr/lib/system/libsystem_c.dylib+0x180405bd4)\n...\n#50 0x000000018e4214e4\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Users/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/tmp/seq_lex_facet-7da296.cpp\nclang++: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/tmp/seq_lex_facet-7da296.sh\nclang++: note: diagnostic msg: Crash backtrace is located in\nclang++: note: diagnostic msg: /Users/runner/Library/Logs/DiagnosticReports/clang-24_\u003cYYYY-MM-DD-HHMMSS\u003e_\u003chostname\u003e.crash\nclang++: note: diagnostic msg: (choose the .crash file that corresponds to your crash)\nclang++: note: diagnostic msg: \n\n********************\nninja: build stopped: subcommand failed.",
+  "issue_number": 2,
+  "issue_url": "https://github.com/npmania/llvm-miscompile-canary/issues/2",
+  "affected": [
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "test_id": "",
+      "good_sha": "752712fdd3857d1471ec856d3dcc1442efd910f8"
+    }
+  ],
+  "created_at": "2026-12-15T08:42:35.791268175Z",
+  "updated_at": "2026-12-15T08:42:36.962524167Z"
+}
