@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>z3: compiler ICE · llvm-miscompile-canary</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><strong>llvm-miscompile-canary</strong> · trunk <a href="https://github.com/llvm/llvm-project/commit/07c8c7965acd6552b20a8aada3831cd06ddee34a" rel="noopener"><code>07c8c7965acd</code></a> · <time datetime="2026-12-15T08:42:35Z">2026-12-15 08:42 UTC</time> · <a href="/">status</a> · <a href="/corpus/">corpus</a> · <a href="https://github.com/npmania/llvm-miscompile-canary" rel="noopener">git</a></header>
+  <main>
+    <h1>z3: compiler ICE</h1>
+    <table class="kv">
+      <tbody>
+        <tr>
+          <th scope="row">Status</th>
+          <td>open</td>
+        </tr>
+        <tr>
+          <th scope="row">Kind</th>
+          <td>compiler ICE</td>
+        </tr>
+        <tr>
+          <th scope="row">Commit</th>
+          <td><a href="https://github.com/llvm/llvm-project/commit/07c8c7965acd6552b20a8aada3831cd06ddee34a" rel="noopener"><code>07c8c7965acd</code></a></td>
+        </tr>
+        <tr>
+          <th scope="row">Range</th>
+          <td><a href="https://github.com/llvm/llvm-project/compare/752712fdd3857d1471ec856d3dcc1442efd910f8...07c8c7965acd6552b20a8aada3831cd06ddee34a" rel="noopener"><code>752712fdd385</code> .. <code>07c8c7965acd</code></a></td>
+        </tr>
+        <tr>
+          <th scope="row">Targets</th>
+          <td><code>z3</code> (<code>darwin-arm64</code>: <code>-O2</code>, <code>-O3 -flto=thin</code>; <code>linux-aarch64</code>: <code>-O2</code>, <code>-O3 -flto=thin</code>; <code>linux-riscv64</code>: <code>-O2</code>, <code>-O3 -flto=thin</code>; <code>linux-x86_64</code>: <code>-O2</code>, <code>-O3 -flto=thin</code>)</td>
+        </tr>
+        <tr>
+          <th scope="row">Artifacts</th>
+          <td><a href="https://github.com/npmania/llvm-miscompile-canary/issues/2">issue #2</a></td>
+        </tr>
+      </tbody>
+    </table>
+    <h2>Build Error</h2>
+    <pre><code>[compiler ICE] Assertion failed: (BO-&gt;getRHS()-&gt;isPRValue()), function skipRValueSubobjectAdjustments, file Expr.cpp, line 119.
+PLEASE submit a bug report to  and include the crash backtrace and dumped files.
+Stack dump:
+0.	Program arguments: /Users/runner/work/_temp/tc/bin/clang&#43;&#43; -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/build/src -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src -O3 -DNDEBUG -std=gnu&#43;&#43;20 -arch arm64 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c&#43;&#43;98-compat -Wno-c&#43;&#43;98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -c /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_lex_facet.cpp -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -O2 -frandom-seed=718b958bf1c6c3b1 -Wno-error
+1.	/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token &#39;if&#39;
+2.	/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace &#39;seq&#39;
+3.	/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body &#39;seq::subst_in_trailed&#39;
+4.	/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement (&#39;{}&#39;)
+ #0 0x0000000106415668 llvm::SmallVectorBase&lt;unsigned long long&gt;::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24&#43;0x10179d668)
+ #1 0x0000000106412a68 llvm::SmallVectorBase&lt;unsigned long long&gt;::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24&#43;0x10179aa68)
+ #2 0x00000001064144a8 llvm::SmallVectorBase&lt;unsigned long long&gt;::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24&#43;0x10179c4a8)
+ #3 0x000000010634ada0 llvm::cl::opt&lt;unsigned int, false, llvm::cl::parser&lt;unsigned int&gt;&gt;::setCallback(std::__1::function&lt;void (unsigned int const&amp;)&gt;) (/Users/runner/work/_temp/tc/bin/clang-24&#43;0x1016d2da0)
+ #4 0x000000018e7f6744 (/usr/lib/system/libsystem_platform.dylib&#43;0x18050a744)
+ #5 0x000000018e7ec8d8 (/usr/lib/system/libsystem_pthread.dylib&#43;0x1805008d8)
+ #6 0x000000018e6f2978 (/usr/lib/system/libsystem_c.dylib&#43;0x180406978)
+ #7 0x000000018e6f1bd4 (/usr/lib/system/libsystem_c.dylib&#43;0x180405bd4)
+...
+#50 0x000000018e4214e4
+clang&#43;&#43;: error: clang frontend command failed due to signal (use -v to see invocation)
+clang version 24.0.0git
+Target: arm64-apple-darwin25.6.0
+Thread model: posix
+InstalledDir: /Users/runner/work/_temp/tc/bin
+Build config: &#43;assertions
+clang&#43;&#43;: note: diagnostic msg: 
+********************
+
+PLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:
+clang&#43;&#43;: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/tmp/seq_lex_facet-7da296.cpp
+clang&#43;&#43;: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/tmp/seq_lex_facet-7da296.sh
+clang&#43;&#43;: note: diagnostic msg: Crash backtrace is located in
+clang&#43;&#43;: note: diagnostic msg: /Users/runner/Library/Logs/DiagnosticReports/clang-24_&lt;YYYY-MM-DD-HHMMSS&gt;_&lt;hostname&gt;.crash
+clang&#43;&#43;: note: diagnostic msg: (choose the .crash file that corresponds to your crash)
+clang&#43;&#43;: note: diagnostic msg: 
+
+********************
+ninja: build stopped: subcommand failed.</code></pre>
+  </main>
+</body>
+</html>
