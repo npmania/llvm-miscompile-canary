@@ -72,6 +72,8 @@ func runCLI(ctx context.Context, argv []string, stdout, stderr io.Writer) int {
 		err = cmdAliveCheck(ctx, args, stdout, stderr)
 	case "reduce-check":
 		err = cmdReduceCheck(ctx, args, stderr)
+	case "reduce-ice-check":
+		err = cmdReduceICECheck(ctx, args, stderr)
 	case "site":
 		err = cmdSite(args, stdout, stderr)
 	case "sync-issues":
@@ -109,6 +111,7 @@ subcommands:
   merge-incident   merge an incident JSON file into the store
   alive-check      run alive-tv on before/after IR and update an incident
   reduce-check     internal llvm-reduce interestingness check
+  reduce-ice-check internal ICE interestingness check
   site             render static HTML pages from store data
   sync-issues      create, update, and close GitHub issues from store incidents
 `)
@@ -460,6 +463,7 @@ func cmdSweep(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 }
 
 type regressionTarget struct {
+	Kind        string   `json:"kind,omitempty"`
 	Package     string   `json:"package"`
 	Platform    string   `json:"platform"`
 	Profile     string   `json:"profile"`
@@ -646,12 +650,13 @@ func cmdAggregate(args []string, stdout, stderr io.Writer) error {
 	}
 
 	bestRegByPkg := make(map[string]regCandidate)
+	bestICEByPkg := make(map[string]regCandidate)
 	buildFailsByPkg := make(map[string][]pkgResult)
 	var buildFailPkgs []string
 	for _, r := range results {
 		switch r.Status {
 		case statusTestFail:
-			goodSHA := st.targetGoodSHA(r.Package, r.Platform, r.Profile)
+			goodSHA := st.targetGoodSHAForVersion(r.Package, r.Platform, r.Profile, r.Version)
 			if goodSHA == "" || isCovered(r.Package, r.Platform, r.Profile, goodSHA) {
 				continue
 			}
@@ -660,14 +665,21 @@ func cmdAggregate(args []string, stdout, stderr io.Writer) error {
 				bestRegByPkg[r.Package] = cand
 			}
 		case statusBuildFail:
-			goodSHA := st.targetGoodSHA(r.Package, r.Platform, r.Profile)
-			if goodSHA == "" || isCovered(r.Package, r.Platform, r.Profile, goodSHA) {
+			goodSHA := st.targetGoodSHAForVersion(r.Package, r.Platform, r.Profile, r.Version)
+			isICE := isICEExcerpt(r.ErrorExcerpt)
+			if (goodSHA == "" && !isICE) || isCovered(r.Package, r.Platform, r.Profile, goodSHA) {
 				continue
 			}
 			if _, ok := buildFailsByPkg[r.Package]; !ok {
 				buildFailPkgs = append(buildFailPkgs, r.Package)
 			}
 			buildFailsByPkg[r.Package] = append(buildFailsByPkg[r.Package], r)
+			if isICE {
+				cand := regCandidate{res: r, goodSHA: goodSHA}
+				if prev, ok := bestICEByPkg[r.Package]; !ok || cmpRegCandidate(cand, prev) < 0 {
+					bestICEByPkg[r.Package] = cand
+				}
+			}
 		}
 	}
 	regCands := make([]regCandidate, 0, len(bestRegByPkg))
@@ -675,7 +687,15 @@ func cmdAggregate(args []string, stdout, stderr io.Writer) error {
 		regCands = append(regCands, c)
 	}
 	slices.SortFunc(regCands, cmpRegCandidate)
-	regs := make([]regressionTarget, 0, len(regCands))
+	iceCands := make([]regCandidate, 0, len(bestICEByPkg))
+	for pkg, c := range bestICEByPkg {
+		if _, ok := bestRegByPkg[pkg]; ok {
+			continue
+		}
+		iceCands = append(iceCands, c)
+	}
+	slices.SortFunc(iceCands, cmpRegCandidate)
+	regs := make([]regressionTarget, 0, len(regCands)+len(iceCands))
 	for _, c := range regCands {
 		var failed []string
 		if len(c.res.FailedTests) > 0 {
@@ -684,6 +704,13 @@ func cmdAggregate(args []string, stdout, stderr io.Writer) error {
 		regs = append(regs, regressionTarget{
 			Package: c.res.Package, Platform: c.res.Platform, Profile: c.res.Profile,
 			GoodSHA: c.goodSHA, BadSHA: *sha, FailedTests: failed,
+		})
+	}
+	for _, c := range iceCands {
+		regs = append(regs, regressionTarget{
+			Kind:    "ice",
+			Package: c.res.Package, Platform: c.res.Platform, Profile: c.res.Profile,
+			GoodSHA: c.goodSHA, BadSHA: *sha,
 		})
 	}
 	regs = capRegressions(regs, maxRegressionTargets, maxRegressionsBytes)
@@ -700,7 +727,7 @@ func cmdAggregate(args []string, stdout, stderr io.Writer) error {
 				Version:  r.Version,
 				Platform: r.Platform,
 				Profile:  r.Profile,
-				GoodSHA:  st.targetGoodSHA(r.Package, r.Platform, r.Profile),
+				GoodSHA:  st.targetGoodSHAForVersion(r.Package, r.Platform, r.Profile, r.Version),
 			})
 			if ex := strings.ReplaceAll(strings.TrimSpace(r.ErrorExcerpt), "\r\n", "\n"); ex != "" {
 				if bestExcerpt == "" || (!isICEExcerpt(bestExcerpt) && isICEExcerpt(ex)) {
@@ -815,6 +842,7 @@ func cmdTriage(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	aux := fs.String("aux", "", "comma-separated extra LLVM tool dirs")
 	sdkRoot := fs.String("sdkroot", "", "explicit Darwin SDK root")
 	aliveTV := fs.String("alive-tv", "", "explicit alive-tv binary")
+	cviseBin := fs.String("cvise", "", "optional cvise binary for frontend ICE reduction")
 	goodSHA := fs.String("good", "good", "good LLVM SHA")
 	badSHA := fs.String("bad", "bad", "bad LLVM SHA")
 	llvmSrc := fs.String("llvm", "", "llvm-project checkout dir")
@@ -826,27 +854,36 @@ func cmdTriage(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	outPath := fs.String("out", "", "optional incident JSON output path")
 	statusOut := fs.String("status-out", "", "optional triage status JSON output path")
 	timeout := fs.Duration("timeout", 0, "overall triage timeout (0 = unlimited)")
+	reduceTimeout := fs.Duration("reduce-timeout", 20*time.Minute, "ICE/IR reduction timeout")
 	commitTimeout := fs.Duration("commit-timeout", defaultCommitTimeout, "commit bisection timeout")
 	jobs := fs.Int("jobs", 0, "parallel jobs")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if strings.TrimSpace(*pkg) == "" || strings.TrimSpace(*goodTCBin) == "" || strings.TrimSpace(*badTCBin) == "" {
-		return errors.New("-pkg, -good-tc, and -bad-tc are required")
+	if strings.TrimSpace(*pkg) == "" || strings.TrimSpace(*badTCBin) == "" {
+		return errors.New("-pkg and -bad-tc are required")
 	}
 	if !validProfile(*prof) {
 		return fmt.Errorf("invalid -prof %q", *prof)
 	}
 	target := targetKey(strings.TrimSpace(*pkg), strings.TrimSpace(*plat), *prof)
+	effectiveGoodSHA := strings.TrimSpace(*goodSHA)
+	if strings.TrimSpace(*goodTCBin) == "" {
+		effectiveGoodSHA = ""
+	}
 	failWithStatus := func(err error) error {
 		if *statusOut != "" && strings.TrimSpace(*pkg) != "" {
-			_ = writeTriageStatus(*statusOut, target, *goodSHA, *badSHA, "triage_error", tailText(err.Error(), 800))
+			_ = writeTriageStatus(*statusOut, target, effectiveGoodSHA, *badSHA, "triage_error", tailText(err.Error(), 800))
 		}
 		return err
 	}
-	goodTC, err := resolveToolchain(*plat, *goodTCBin, *aux, "", "", *sdkRoot)
-	if err != nil {
-		return failWithStatus(fmt.Errorf("good toolchain: %w", err))
+	var goodTC *toolchain
+	var err error
+	if strings.TrimSpace(*goodTCBin) != "" {
+		goodTC, err = resolveToolchain(*plat, *goodTCBin, *aux, "", "", *sdkRoot)
+		if err != nil {
+			return failWithStatus(fmt.Errorf("good toolchain: %w", err))
+		}
 	}
 	badTC, err := resolveToolchain(*plat, *badTCBin, *aux, "", *aliveTV, *sdkRoot)
 	if err != nil {
@@ -866,16 +903,16 @@ func cmdTriage(ctx context.Context, args []string, stdout, stderr io.Writer) err
 
 	res, err := triage(ctx, triageOpts{
 		Runner: &runner{CacheDir: *cache, Jobs: *jobs}, Recipe: rec, Spec: badTC.Spec, Profile: *prof,
-		GoodTC: goodTC, BadTC: badTC, GoodSHA: *goodSHA, BadSHA: *badSHA, TestID: *testID,
+		GoodTC: goodTC, BadTC: badTC, GoodSHA: effectiveGoodSHA, BadSHA: *badSHA, TestID: *testID,
 		WorkDir: *dir, BundleDir: *bundle, BundleBaseURL: *bundleURL, LLVMSrcDir: *llvmSrc,
-		CommitTimeout: *commitTimeout, Jobs: *jobs,
+		CViseBin: *cviseBin, ReduceTimeout: *reduceTimeout, CommitTimeout: *commitTimeout, Jobs: *jobs,
 	})
 	if err != nil {
 		return failWithStatus(err)
 	}
 	if res.Dropped {
 		if *statusOut != "" {
-			if err := writeTriageStatus(*statusOut, target, *goodSHA, *badSHA, cmp.Or(res.DropReason, "dropped"), res.Detail); err != nil {
+			if err := writeTriageStatus(*statusOut, target, effectiveGoodSHA, *badSHA, cmp.Or(res.DropReason, "dropped"), res.Detail); err != nil {
 				return err
 			}
 		}
@@ -904,7 +941,7 @@ func cmdTriage(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	}
 	if *statusOut != "" {
 		outcome := pick(inc.isBuildFail(), "build_fail", "incident")
-		if err := writeTriageStatus(*statusOut, target, *goodSHA, *badSHA, outcome, cmp.Or(inc.ID, res.CommitBisectErr)); err != nil {
+		if err := writeTriageStatus(*statusOut, target, effectiveGoodSHA, *badSHA, outcome, cmp.Or(inc.ID, res.CommitBisectErr)); err != nil {
 			return err
 		}
 	}

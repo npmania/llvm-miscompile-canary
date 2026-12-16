@@ -1275,7 +1275,7 @@ func TestBuildFailLifecycle(t *testing.T) {
 		{Package: "zstd", Version: "1.5.6", Platform: platLinuxX86, Profile: profDistroO2, Status: statusBuildFail, ErrorExcerpt: "zstd.c:1: error: syntax error"},
 		{Package: "zstd", Version: "1.5.6", Platform: platDarwinARM, Profile: profReleaseLTO, Status: statusBuildFail, ErrorExcerpt: advICE},
 		{Package: "lua", Version: "5.4.7", Platform: platLinuxX86, Profile: profDistroO2, Status: statusBuildFail, ErrorExcerpt: plainBuildErr},
-		{Package: "never-passed", Version: "1.0", Platform: platLinuxX86, Profile: profDistroO2, Status: statusBuildFail, ErrorExcerpt: "LLVM ERROR: never passed before"},
+		{Package: "never-passed", Version: "1.0", Platform: platLinuxX86, Profile: profDistroO2, Status: statusBuildFail, ErrorExcerpt: "never.c:1: error: undeclared"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -1292,8 +1292,8 @@ func TestBuildFailLifecycle(t *testing.T) {
 	if err := readJSON(regOut1, &regs); err != nil {
 		t.Fatal(err)
 	}
-	if len(regs) != 0 {
-		t.Fatalf("build_fail leaked into regressions.json: %+v", regs)
+	if len(regs) != 1 || regs[0].Kind != "ice" || regs[0].Package != "zstd" {
+		t.Fatalf("expected only zstd ICE in regressions.json, got %+v", regs)
 	}
 
 	incs, err := loadAllIncidents(storeDir)
@@ -1769,8 +1769,9 @@ func TestHumanIssueCloseReopenAndSuppression(t *testing.T) {
 	if err := readJSON(regOutFresh, &freshRegs); err != nil {
 		t.Fatal(err)
 	}
-	if len(freshRegs) != 1 || freshRegs[0].Package != "sqlite" || freshRegs[0].GoodSHA != passSHA {
-		t.Fatalf("expected fresh sqlite regression after pass, got %+v", freshRegs)
+	if len(freshRegs) != 2 || freshRegs[0].Package != "sqlite" || freshRegs[0].GoodSHA != passSHA ||
+		freshRegs[1].Package != "zstd" || freshRegs[1].Kind != "ice" || freshRegs[1].GoodSHA != passSHA {
+		t.Fatalf("expected sqlite regression and zstd ICE after pass, got %+v", freshRegs)
 	}
 	afterFresh, err := loadAllIncidents(storeDir)
 	if err != nil {
@@ -3193,6 +3194,172 @@ func TestTimeoutAggregateAndSite(t *testing.T) {
 	} {
 		if !strings.Contains(logsPage, want) {
 			t.Errorf("logs/index.html missing %q:\n%s", want, logsPage)
+		}
+	}
+}
+
+func TestVersionBumpInvalidatesGoodSHAAndOpensPreExistingICE(t *testing.T) {
+	ctx := context.Background()
+	storeDir := t.TempDir()
+	goodSHA := "1111111111111111111111111111111111111111"
+	badSHA := "2222222222222222222222222222222222222222"
+
+	fragsPass := t.TempDir()
+	if err := writeResultFragment(filepath.Join(fragsPass, "pass.json"), []pkgResult{
+		{Package: "z3", Version: "z3-5.4.1", Platform: platLinuxX86, Profile: profDistroO2, Status: statusPass},
+		{Package: "foo", Version: "1.0.0", Platform: platLinuxX86, Profile: profDistroO2, Status: statusPass},
+		{Package: "bar", Version: "1.0.0", Platform: platLinuxX86, Profile: profDistroO2, Status: statusPass},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var out, errBuf bytes.Buffer
+	if code := runCLI(ctx, []string{
+		"lmc", "aggregate", "-frags", fragsPass, "-store", storeDir, "-sha", goodSHA,
+	}, &out, &errBuf); code != 0 {
+		t.Fatalf("pass aggregate failed (%d): %s", code, errBuf.String())
+	}
+
+	fragsBump := t.TempDir()
+	if err := writeResultFragment(filepath.Join(fragsBump, "bump.json"), []pkgResult{
+		{
+			Package: "z3", Version: "z3-5.5.0", Platform: platLinuxX86, Profile: profDistroO2,
+			Status: statusBuildFail, ErrorExcerpt: "[compiler ICE] Assertion failed: (BO->getRHS()->isPRValue())\nPLEASE submit a bug report",
+		},
+		{
+			Package: "foo", Version: "2.0.0", Platform: platLinuxX86, Profile: profDistroO2,
+			Status: statusBuildFail, ErrorExcerpt: "foo.cpp:1:1: error: undeclared",
+		},
+		{
+			Package: "bar", Version: "2.0.0", Platform: platLinuxX86, Profile: profDistroO2,
+			Status: statusTestFail, FailedTests: []string{"t1"},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	regOut := filepath.Join(t.TempDir(), "regs.json")
+	siteOut := t.TempDir()
+	if code := runCLI(ctx, []string{
+		"lmc", "aggregate", "-frags", fragsBump, "-store", storeDir, "-sha", badSHA, "-out", siteOut, "-reg-out", regOut,
+	}, &out, &errBuf); code != 0 {
+		t.Fatalf("bump aggregate failed (%d): %s", code, errBuf.String())
+	}
+
+	st, err := loadState(storeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pkg := range []string{"z3", "foo", "bar"} {
+		if got := st.targetGoodSHAForVersion(pkg, platLinuxX86, profDistroO2, "2.0.0"); got != "" {
+			t.Fatalf("%s retained stale goodSHA: %q", pkg, got)
+		}
+		if got := st.LastGoodByTarget[targetKey(pkg, platLinuxX86, profDistroO2)]; got != "" {
+			t.Fatalf("%s LastGoodByTarget not cleared: %q", pkg, got)
+		}
+	}
+
+	var regs []regressionTarget
+	if err := readJSON(regOut, &regs); err != nil {
+		t.Fatal(err)
+	}
+	if len(regs) != 1 || regs[0].Package != "z3" || regs[0].Kind != "ice" || regs[0].GoodSHA != "" {
+		t.Fatalf("unexpected regressions after bump: %+v", regs)
+	}
+
+	incs, err := loadAllIncidents(storeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(incs) != 1 || incs[0].GoodSHA != "" || incs[0].Affected[0].GoodSHA != "" {
+		t.Fatalf("unexpected incidents after bump: %+v", incs)
+	}
+	if got := dedupKey(incs[0]); got != "build:z3" {
+		t.Fatalf("dedupKey = %q, want build:z3", got)
+	}
+
+	body := formatGroupBody(incs, dedupKey(incs[0]), defaultSiteURL)
+	if strings.Contains(body, "| Range |") {
+		t.Fatalf("issue body should not contain Range when GoodSHA is empty:\n%s", body)
+	}
+	if !strings.Contains(body, "| Commit | `222222222222` (observed; no prior good build) |") {
+		t.Fatalf("issue body missing observed Commit row:\n%s", body)
+	}
+	incHTMLRaw, err := os.ReadFile(filepath.Join(siteOut, "incidents", incs[0].ID, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	incHTML := string(incHTMLRaw)
+	if err := checkHTMLNoUnsafeCrossRefs(incHTML); err != nil {
+		t.Fatalf("incident html cross-ref: %v", err)
+	}
+	if strings.Contains(incHTML, ">Range<") || !strings.Contains(incHTML, "(observed; no prior good build)") {
+		t.Fatalf("unexpected incident html:\n%s", incHTML)
+	}
+}
+
+func TestBuildFailICEReducedSourceRenderingAndMerge(t *testing.T) {
+	storeDir := t.TempDir()
+	now := time.Now().UTC()
+	inc1 := &incident{
+		ID: "20261215-z3-build-07c8c7965acd", Kind: incidentKindBuildFail, Title: "z3: compiler ICE",
+		Status: incidentOpen, Confidence: confNeedsReview,
+		BadSHA: "07c8c7965acd6552b20a8aada3831cd06ddee34a",
+		ErrorExcerpt: "[compiler ICE] Assertion failed: (BO->getRHS()->isPRValue())",
+		Affected:     []affected{{Package: "z3", Version: "z3-5.5.0", Platform: platDarwinARM, Profile: profDistroO2}},
+		CreatedAt:    now, UpdatedAt: now,
+	}
+	if _, err := saveIncident(storeDir, inc1); err != nil {
+		t.Fatal(err)
+	}
+	inc2 := &incident{
+		ID: "20261215-z3-build-07c8c7965acd-linux", Kind: incidentKindBuildFail, Title: "z3: compiler ICE",
+		Status: incidentOpen, Confidence: confNeedsReview,
+		BadSHA: "07c8c7965acd6552b20a8aada3831cd06ddee34a", CulpritTU: "seq_lex_facet.cpp",
+		ReducedSource:      "template <typename T> void f(T& x, int T::* m) { int& r = x.*m; int& r2 = r; } // GH-999",
+		ReducedSourceLang:  "cpp",
+		HasReducedSource:   true,
+		StandaloneReproCmd: "clang++ -std=gnu++20 -fsyntax-only reduced.cpp",
+		ErrorExcerpt:       "[compiler ICE] Assertion `BO->getRHS()->isPRValue()' failed.",
+		Affected:           []affected{{Package: "z3", Version: "z3-5.5.0", Platform: platLinuxX86, Profile: profDistroO2}},
+		CreatedAt:          now, UpdatedAt: now,
+	}
+	merged, err := mergeIncident(storeDir, inc2)
+	if err != nil {
+		t.Fatalf("mergeIncident: %v", err)
+	}
+	if merged.ID != inc1.ID || len(merged.Affected) != 2 || !merged.HasReducedSource || merged.StandaloneReproCmd == "" {
+		t.Fatalf("unexpected merged incident: %+v", merged)
+	}
+	body := formatGroupBody([]*incident{merged}, dedupKey(merged), defaultSiteURL)
+	if err := checkNoCrossRefs(body); err != nil {
+		t.Fatalf("checkNoCrossRefs: %v\n%s", err, body)
+	}
+	for _, want := range []string{
+		"`clang++ -std=gnu++20 -fsyntax-only reduced.cpp`:",
+		"```cpp\ntemplate <typename T> void f",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("issue body missing %q:\n%s", want, body)
+		}
+	}
+	siteOut := t.TempDir()
+	if err := generateSite(storeDir, siteOut, t.TempDir()); err != nil {
+		t.Fatalf("generateSite: %v", err)
+	}
+	pageRaw, err := os.ReadFile(filepath.Join(siteOut, "incidents", merged.ID, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(pageRaw)
+	if err := checkHTMLNoUnsafeCrossRefs(page); err != nil {
+		t.Fatalf("incident html cross-ref: %v", err)
+	}
+	for _, want := range []string{
+		"<h2>Reduced Reproducer</h2>",
+		"clang&#43;&#43; -std=gnu&#43;&#43;20 -fsyntax-only reduced.cpp",
+		"template &lt;typename T&gt;",
+	} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("incident html missing %q:\n%s", want, page)
 		}
 	}
 }

@@ -407,8 +407,12 @@ func buildIncidentData(st *state, sweeps []*sweep, inc *incident) any {
 	errExcerpt := clipCode(sanitizeCode(strings.ReplaceAll(strings.TrimSpace(inc.ErrorExcerpt), "\r\n", "\n")), 8000)
 	errHeading := pick(inc.isBuildFail(), "Build Error", "Error Excerpt")
 	aliveOut := formatAliveTVOutput(inc)
+	reducedSrc := inlineReducedSource(inc.ReducedSource)
+	srcBundleURL := pick(hasNonInlinedReducedSource(inc), strings.TrimSpace(inc.BundleURL), "")
+	srcReproCmd := cmp.Or(sanitizeText(strings.TrimSpace(inc.StandaloneReproCmd)), pick(inc.ReducedSourceLang == "c", "clang -fsyntax-only reduced.c", "clang++ -fsyntax-only reduced.cpp"))
 	cleanedIR := inlineReducedIR(inc.ReducedIR)
 	irBundleURL := pick(hasNonInlinedReducedIR(inc), strings.TrimSpace(inc.BundleURL), "")
+	irReproCmd := cmp.Or(pick(inc.isBuildFail(), sanitizeText(strings.TrimSpace(inc.StandaloneReproCmd)), ""), reproCommand(inc))
 	return struct {
 		Nav             navHeader
 		ID, Heading     string
@@ -416,11 +420,14 @@ func buildIncidentData(st *state, sweeps []*sweep, inc *incident) any {
 		ErrorHeading    string
 		ErrorExcerpt    string
 		AliveTVOutput   string
+		SourceReproCmd  string
+		ReducedSource   string
+		SourceBundleURL string
 		ReproCmd        string
 		CleanedIR       string
 		IRBundleURL     string
 		HighlightedDiff template.HTML
-	}{nav, inc.ID, heading, rows, errHeading, errExcerpt, aliveOut, reproCommand(inc), cleanedIR, irBundleURL, highlightDiffHTML(clipCode(sanitizeCode(strings.TrimSpace(inc.PassDiff)), 18000))}
+	}{nav, inc.ID, heading, rows, errHeading, errExcerpt, aliveOut, srcReproCmd, reducedSrc, srcBundleURL, irReproCmd, cleanedIR, irBundleURL, highlightDiffHTML(clipCode(sanitizeCode(strings.TrimSpace(inc.PassDiff)), 18000))}
 }
 
 func toIncidentRow(inc *incident) incidentRowView {

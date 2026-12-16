@@ -261,7 +261,7 @@ jobs:
           ./scripts/sync-branch.sh push data _data "data: record sweep ${sha12}"
           ./scripts/sync-branch.sh push gh-pages _site "site: render dashboard for ${sha12}"
 
-      - name: Trigger triage.yml on test_fail regressions
+      - name: Trigger triage.yml on regressions and ICEs
         if: steps.frags.outputs.has_frags == 'true'
         env:
           GH_TOKEN: ${{ secrets.BOT_TOKEN }}

@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -16,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,6 +67,7 @@ type triageOpts struct {
 	BundleDir     string
 	BundleBaseURL string
 	LLVMSrcDir    string
+	CViseBin      string
 	FlakyAttempts int
 	TestTimeout   time.Duration
 	ReduceMaxIter int
@@ -105,8 +108,8 @@ func commitBisectBudget(ctx context.Context, timeout time.Duration) (time.Durati
 }
 
 func triage(ctx context.Context, o triageOpts) (*triageResult, error) {
-	if o.Runner == nil || o.Recipe == nil || o.GoodTC == nil || o.BadTC == nil || strings.TrimSpace(o.WorkDir) == "" {
-		return nil, errors.New("runner, recipe, good/bad toolchains, and workDir are required")
+	if o.Runner == nil || o.Recipe == nil || o.BadTC == nil || strings.TrimSpace(o.WorkDir) == "" {
+		return nil, errors.New("runner, recipe, bad toolchain, and workDir are required")
 	}
 	if err := os.MkdirAll(o.WorkDir, 0o755); err != nil {
 		return nil, err
@@ -165,45 +168,98 @@ func triage(ctx context.Context, o triageOpts) (*triageResult, error) {
 				Detail:      formatRunExcerpt(badOut, 800),
 			}, nil
 		}
-		goodWS, goodOut, gErr := buildProfile("good-build", o.Profile, o.GoodTC, nil, nil, false)
-		if gErr != nil {
-			return nil, fmt.Errorf("good build: %w", gErr)
+		var goodWS *workspace
+		goodSHA := o.GoodSHA
+		if o.GoodTC != nil {
+			var goodOut runOut
+			var gErr error
+			goodWS, goodOut, gErr = buildProfile("good-build", o.Profile, o.GoodTC, nil, nil, false)
+			if gErr != nil {
+				return nil, fmt.Errorf("good build: %w", gErr)
+			}
+			if !goodOut.Passed {
+				return &triageResult{
+					Dropped:     true,
+					DropReason:  "not_regression",
+					BuildFailed: true,
+					IsICE:       isICE,
+					Detail:      tailText(badOut.Output, 800),
+				}, nil
+			}
+		} else {
+			goodSHA = ""
+			if !isICE {
+				return &triageResult{
+					Dropped:     true,
+					DropReason:  "not_regression",
+					BuildFailed: true,
+					Detail:      tailText(badOut.Output, 800),
+				}, nil
+			}
 		}
-		if !goodOut.Passed {
-			return &triageResult{
-				Dropped:     true,
-				DropReason:  "not_regression",
-				BuildFailed: true,
-				IsICE:       isICE,
-				Detail:      tailText(badOut.Output, 800),
-			}, nil
+
+		var iceRed iceReduceResult
+		if isICE {
+			iceRed = reduceICE(ctx, o, absWork, badWS, goodWS, badOut.Output)
 		}
-		culpritSHA, culpritSubj, culpritTU, commitErr, cbErr := runBuildFailCommitBisect(ctx, o, absWork, badWS, goodWS)
-		if cbErr != nil {
-			return nil, cbErr
+
+		var culpritSHA, culpritSubj, culpritTU, commitErr string
+		if o.GoodTC != nil {
+			var cbErr error
+			culpritSHA, culpritSubj, culpritTU, commitErr, cbErr = runBuildFailCommitBisect(ctx, o, absWork, badWS, goodWS)
+			if cbErr != nil {
+				return nil, cbErr
+			}
 		}
+		culpritTU = cmp.Or(culpritTU, iceRed.CulpritTU)
+
 		now := time.Now().UTC()
 		excerpt := clipCode(sanitizeCode(extractICEExcerpt(badOut.Output, 8000)), 8000)
 		if isICE && !isICEExcerpt(excerpt) {
 			excerpt = "[compiler ICE] " + excerpt
 		}
 		inc := &incident{
-			ID:             buildIncidentID(o.Recipe.Name, o.Spec.ID, o.Profile, "build", o.BadSHA, culpritSHA),
-			Kind:           incidentKindBuildFail,
-			Title:          sanitizeText(o.Recipe.Name + ": " + pick(isICE, "compiler ICE", "build failure")),
-			Status:         incidentOpen,
-			Confidence:     confNeedsReview,
-			GoodSHA:        o.GoodSHA,
-			BadSHA:         o.BadSHA,
-			CulpritSHA:     culpritSHA,
-			CulpritSubject: culpritSubj,
-			CulpritTU:      culpritTU,
-			ErrorExcerpt:   excerpt,
-			Affected:       []affected{{Package: o.Recipe.Name, Version: o.Recipe.Version, Platform: o.Spec.ID, Profile: o.Profile}},
-			CreatedAt:      now,
-			UpdatedAt:      now,
+			ID:                 buildIncidentID(o.Recipe.Name, o.Spec.ID, o.Profile, "build", o.BadSHA, culpritSHA),
+			Kind:               incidentKindBuildFail,
+			Title:              sanitizeText(o.Recipe.Name + ": " + pick(isICE, "compiler ICE", "build failure")),
+			Status:             incidentOpen,
+			Confidence:         confNeedsReview,
+			GoodSHA:            goodSHA,
+			BadSHA:             o.BadSHA,
+			CulpritSHA:         culpritSHA,
+			CulpritSubject:     culpritSubj,
+			CulpritTU:          culpritTU,
+			CulpritPass:        iceRed.CulpritPass,
+			IsCodeGenPass:      iceRed.IsCodeGenPass,
+			ReducedIR:          iceRed.ReducedIR,
+			HasReducedIR:       iceRed.HasReducedIR,
+			ReducedSource:      iceRed.ReducedSource,
+			ReducedSourceLang:  iceRed.ReducedSourceLang,
+			HasReducedSource:   iceRed.HasReducedSource,
+			StandaloneReproCmd: iceRed.StandaloneReproCmd,
+			ErrorExcerpt:       excerpt,
+			Affected:           []affected{{Package: o.Recipe.Name, Version: o.Recipe.Version, Platform: o.Spec.ID, Profile: o.Profile}},
+			CreatedAt:          now,
+			UpdatedAt:          now,
 		}
-		return &triageResult{Incident: inc, BuildFailed: true, IsICE: isICE, CommitBisectErr: commitErr}, nil
+		if o.BundleBaseURL != "" {
+			if strings.HasSuffix(o.BundleBaseURL, ".tar.zst") {
+				inc.BundleURL = o.BundleBaseURL
+			} else {
+				inc.BundleURL = strings.TrimRight(o.BundleBaseURL, "/") + "/reproducer-" + inc.ID + ".tar.zst"
+			}
+		}
+		var bundlePath string
+		if strings.TrimSpace(o.BundleDir) != "" && (iceRed.PreSrcPath != "" || iceRed.ReducedSourcePath != "" || iceRed.ReducedIRPath != "") {
+			var bErr error
+			if bundlePath, bErr = packageICEBundle(ctx, inc, o.BundleDir, iceRed); bErr != nil {
+				return nil, fmt.Errorf("package ICE reproducer bundle: %w", bErr)
+			}
+		}
+		return &triageResult{Incident: inc, BuildFailed: true, IsICE: isICE, BundlePath: bundlePath, CommitBisectErr: commitErr}, nil
+	}
+	if o.GoodTC == nil {
+		return &triageResult{Dropped: true, DropReason: "passed"}, nil
 	}
 
 	var testFailOut string
@@ -1702,7 +1758,7 @@ func stageLinkerReproInputs(decomp *linkDecomp, maxBytes int64) ([]bundleEntry, 
 	return entries, true
 }
 
-func packageReproducerBundle(ctx context.Context, inc *incident, outDir string, decomp *linkDecomp, tuPath, tuName, beforeIR, afterIR, reducedIR, reducedBeforeIR, reducedAfterIR, beforeAsm, afterAsm string) (string, error) {
+func writeReproducerArchive(ctx context.Context, inc *incident, outDir string, entries []bundleEntry) (string, error) {
 	if inc == nil || inc.ID == "" {
 		return "", errors.New("incident with non-empty ID is required")
 	}
@@ -1719,11 +1775,64 @@ func packageReproducerBundle(ctx context.Context, inc *incident, outDir string, 
 	}
 	summary = append(summary, '\n')
 
-	entries := []bundleEntry{
-		{name: "repro.sh", mode: 0o755, data: []byte(generateReproScript(inc))},
-		{name: "summary.json", mode: 0o644, data: summary},
+	allEntries := make([]bundleEntry, 0, len(entries)+2)
+	allEntries = append(allEntries,
+		bundleEntry{name: "repro.sh", mode: 0o755, data: []byte(generateReproScript(inc))},
+		bundleEntry{name: "summary.json", mode: 0o644, data: summary},
+	)
+	allEntries = append(allEntries, entries...)
+	slices.SortFunc(allEntries, func(a, b bundleEntry) int { return strings.Compare(a.name, b.name) })
+
+	var tarBuf bytes.Buffer
+	tw := tar.NewWriter(&tarBuf)
+	prefix, epoch := "reproducer-"+inc.ID+"/", time.Unix(0, 0).UTC()
+	for _, e := range allEntries {
+		hdr := &tar.Header{Name: prefix + e.name, Mode: e.mode, Size: int64(len(e.data)), ModTime: epoch, Typeflag: tar.TypeReg, Format: tar.FormatPAX}
+		if err := tw.WriteHeader(hdr); err != nil {
+			return "", err
+		}
+		if _, err := tw.Write(e.data); err != nil {
+			return "", err
+		}
 	}
-	if inc.IsLinkerBug {
+	if err := tw.Close(); err != nil {
+		return "", err
+	}
+
+	bundlePath := filepath.Join(outDir, "reproducer-"+inc.ID+".tar.zst")
+	cmd := exec.CommandContext(ctx, zstdBin, "-q", "-f", "-o", bundlePath)
+	cmd.Stdin = bytes.NewReader(tarBuf.Bytes())
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("zstd compress %s: %w (%s)", bundlePath, err, strings.TrimSpace(string(out)))
+	}
+	return bundlePath, nil
+}
+
+func packageICEBundle(ctx context.Context, inc *incident, outDir string, iceRed iceReduceResult) (string, error) {
+	var entries []bundleEntry
+	if iceRed.ReducedSourcePath != "" && fileNonEmpty(iceRed.ReducedSourcePath) {
+		if b, err := os.ReadFile(iceRed.ReducedSourcePath); err == nil {
+			entries = append(entries, bundleEntry{name: firstNonEmpty(iceRed.ReducedSourceName, filepath.Base(iceRed.ReducedSourcePath)), mode: 0o644, data: b})
+		}
+	}
+	if iceRed.ReducedIRPath != "" && fileNonEmpty(iceRed.ReducedIRPath) {
+		if b, err := os.ReadFile(iceRed.ReducedIRPath); err == nil {
+			entries = append(entries, bundleEntry{name: "reduced.ll", mode: 0o644, data: b})
+		}
+	}
+	if iceRed.PreSrcPath != "" && fileNonEmpty(iceRed.PreSrcPath) {
+		if info, err := os.Stat(iceRed.PreSrcPath); err == nil && info.Size() <= maxLinkerBundleBytes {
+			if b, err := os.ReadFile(iceRed.PreSrcPath); err == nil {
+				entries = append(entries, bundleEntry{name: firstNonEmpty(iceRed.PreSrcName, filepath.Base(iceRed.PreSrcPath)), mode: 0o644, data: b})
+			}
+		}
+	}
+	return writeReproducerArchive(ctx, inc, outDir, entries)
+}
+
+func packageReproducerBundle(ctx context.Context, inc *incident, outDir string, decomp *linkDecomp, tuPath, tuName, beforeIR, afterIR, reducedIR, reducedBeforeIR, reducedAfterIR, beforeAsm, afterAsm string) (string, error) {
+	var entries []bundleEntry
+	if inc != nil && inc.IsLinkerBug {
 		if linkEntries, ok := stageLinkerReproInputs(decomp, maxLinkerBundleBytes); ok {
 			entries = append(entries, linkEntries...)
 		}
@@ -1758,31 +1867,7 @@ func packageReproducerBundle(ctx context.Context, inc *incident, outDir string, 
 			}
 		}
 	}
-	slices.SortFunc(entries, func(a, b bundleEntry) int { return strings.Compare(a.name, b.name) })
-
-	var tarBuf bytes.Buffer
-	tw := tar.NewWriter(&tarBuf)
-	prefix, epoch := "reproducer-"+inc.ID+"/", time.Unix(0, 0).UTC()
-	for _, e := range entries {
-		hdr := &tar.Header{Name: prefix + e.name, Mode: e.mode, Size: int64(len(e.data)), ModTime: epoch, Typeflag: tar.TypeReg, Format: tar.FormatPAX}
-		if err := tw.WriteHeader(hdr); err != nil {
-			return "", err
-		}
-		if _, err := tw.Write(e.data); err != nil {
-			return "", err
-		}
-	}
-	if err := tw.Close(); err != nil {
-		return "", err
-	}
-
-	bundlePath := filepath.Join(outDir, "reproducer-"+inc.ID+".tar.zst")
-	cmd := exec.CommandContext(ctx, zstdBin, "-q", "-f", "-o", bundlePath)
-	cmd.Stdin = bytes.NewReader(tarBuf.Bytes())
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("zstd compress %s: %w (%s)", bundlePath, err, strings.TrimSpace(string(out)))
-	}
-	return bundlePath, nil
+	return writeReproducerArchive(ctx, inc, outDir, entries)
 }
 
 func generateReproScript(inc *incident) string {
@@ -1793,8 +1878,16 @@ func generateReproScript(inc *incident) string {
 	if inc.CulpritSHA != "" {
 		fmt.Fprintf(&b, "# commit: %s\n", oneLine(inc.CulpritSHA))
 	}
-	fmt.Fprintf(&b, "# range: %s..%s\n", oneLine(inc.GoodSHA), oneLine(inc.BadSHA))
-	if inc.CulpritFunc != "" {
+	if inc.GoodSHA != "" {
+		fmt.Fprintf(&b, "# range: %s..%s\n", oneLine(inc.GoodSHA), oneLine(inc.BadSHA))
+	} else if inc.BadSHA != "" {
+		fmt.Fprintf(&b, "# bad: %s\n", oneLine(inc.BadSHA))
+	}
+	if inc.isBuildFail() {
+		if inc.CulpritTU != "" {
+			fmt.Fprintf(&b, "# tu: %s\n", oneLine(inc.CulpritTU))
+		}
+	} else if inc.CulpritFunc != "" {
 		fmt.Fprintf(&b, "# pass: %s (%d) on %s\n", oneLine(inc.CulpritPass), inc.CulpritPassIndex, oneLine(inc.CulpritFunc))
 	} else if inc.IsLinkerBug {
 		fmt.Fprintf(&b, "# linker: %s\n", oneLine(inc.CulpritPass))
@@ -1818,7 +1911,7 @@ func generateReproScript(inc *incident) string {
 	}
 	targetFlag := crossTargetFlag(inc.Affected)
 	ccDef := "clang"
-	if strings.HasPrefix(strings.TrimSpace(inc.StandaloneReproCmd), "clang++") {
+	if strings.HasPrefix(strings.TrimSpace(inc.StandaloneReproCmd), "clang++") || inc.ReducedSourceLang == "cpp" {
 		ccDef = "clang++"
 	}
 	sysrootOpt := ""
@@ -1829,6 +1922,55 @@ func generateReproScript(inc *incident) string {
 			b.WriteString("fi\n")
 			sysrootOpt = " ${SDKROOT:+-isysroot \"$SDKROOT\"}"
 		}
+	}
+
+	if inc.isBuildFail() {
+		fmt.Fprintf(&b, "\nCLANG=\"${CLANG:-%s}\"\n", ccDef)
+		b.WriteString("OPT=\"${OPT:-opt}\"\n")
+		b.WriteString("LLC=\"${LLC:-llc}\"\n")
+		writeDarwinSDK()
+		b.WriteByte('\n')
+		lvl := incidentOptLevel(inc)
+		llcTriple := ""
+		if spec.TargetTriple != "" {
+			llcTriple = " -mtriple=" + spec.TargetTriple
+		}
+		if inc.HasReducedIR {
+			b.WriteString("if [ -s reduced.ll ]; then\n")
+			cmd := strings.TrimSpace(inc.StandaloneReproCmd)
+			switch {
+			case strings.HasPrefix(cmd, "opt "):
+				fmt.Fprintf(&b, "  \"$OPT\" %s -disable-output reduced.ll\n", lvl)
+			case strings.HasPrefix(cmd, "llc "):
+				fmt.Fprintf(&b, "  \"$LLC\" %s%s reduced.ll -o /dev/null\n", lvl, llcTriple)
+			default:
+				fmt.Fprintf(&b, "  \"$CLANG\"%s%s %s -x ir -c reduced.ll -o /dev/null\n", targetFlag, sysrootOpt, lvl)
+			}
+			b.WriteString("fi\n")
+			return b.String()
+		}
+		ext := pick(inc.ReducedSourceLang == "c" || ccDef == "clang", ".c", ".cpp")
+		redFile := "reduced" + ext
+		tuFile := "standalone_tu" + ext
+		extraFlags := "-fsyntax-only"
+		if fields := strings.Fields(inc.StandaloneReproCmd); len(fields) >= 2 {
+			var filtered []string
+			for _, f := range fields[1:] {
+				if f == redFile || f == tuFile || f == "reduced.o" || f == "-o" {
+					continue
+				}
+				filtered = append(filtered, f)
+			}
+			if len(filtered) > 0 {
+				extraFlags = joinFlags(filtered)
+			}
+		}
+		fmt.Fprintf(&b, "if [ -s %s ]; then\n", redFile)
+		fmt.Fprintf(&b, "  \"$CLANG\"%s%s %s %s\n", targetFlag, sysrootOpt, extraFlags, redFile)
+		fmt.Fprintf(&b, "elif [ -s %s ]; then\n", tuFile)
+		fmt.Fprintf(&b, "  \"$CLANG\"%s%s %s %s\n", targetFlag, sysrootOpt, extraFlags, tuFile)
+		b.WriteString("fi\n")
+		return b.String()
 	}
 
 	if inc.IsLinkerBug {
@@ -2042,4 +2184,564 @@ func headText(s string, maxBytes int) string {
 
 func shQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+type iceReduceSpec struct {
+	BadTool    string   `json:"bad_tool"`
+	BadArgs    []string `json:"bad_args"`
+	BadEnv     []string `json:"bad_env,omitempty"`
+	GoodTool   string   `json:"good_tool,omitempty"`
+	GoodArgs   []string `json:"good_args,omitempty"`
+	GoodEnv    []string `json:"good_env,omitempty"`
+	Needles    []string `json:"needles,omitempty"`
+	TimeoutSec int      `json:"timeout_sec"`
+}
+
+type iceReduceResult struct {
+	CulpritTU          string
+	CulpritPass        string
+	IsCodeGenPass      bool
+	ReducedIRPath      string
+	ReducedIR          string
+	HasReducedIR       bool
+	PreSrcPath         string
+	PreSrcName         string
+	ReducedSourcePath  string
+	ReducedSourceName  string
+	ReducedSource      string
+	ReducedSourceLang  string
+	HasReducedSource   bool
+	StandaloneReproCmd string
+}
+
+var (
+	reICEGlibcAssert  = regexp.MustCompile("(?m)Assertion `(.+?)' failed\\.")
+	reICEMacAssert    = regexp.MustCompile(`(?m)Assertion failed: \((.+)\), function [^,\n]+, file `)
+	reICEUnreachable  = regexp.MustCompile(`(?m)UNREACHABLE executed at ([^\n:]+)`)
+	reICELLVMError    = regexp.MustCompile(`(?m)LLVM ERROR:\s*([^\n]+)`)
+	reICEBackendFatal = regexp.MustCompile(`(?m)fatal error: error in backend:\s*([^\n]+)`)
+)
+
+func clipLine(s string, maxBytes int) string {
+	s = strings.TrimSpace(s)
+	if maxBytes <= 0 || len(s) <= maxBytes {
+		return s
+	}
+	cut := s[:maxBytes]
+	for len(cut) > 0 && !utf8.ValidString(cut) {
+		cut = cut[:len(cut)-1]
+	}
+	return cut
+}
+
+func extractICESignature(output string) []string {
+	if m := reICEGlibcAssert.FindStringSubmatch(output); len(m) > 1 {
+		return []string{"Assertion", strings.TrimSpace(m[1])}
+	}
+	if m := reICEMacAssert.FindStringSubmatch(output); len(m) > 1 {
+		return []string{"Assertion failed:", strings.TrimSpace(m[1])}
+	}
+	if m := reICEUnreachable.FindStringSubmatch(output); len(m) > 1 {
+		return []string{"UNREACHABLE executed at", filepath.Base(strings.TrimSpace(m[1]))}
+	}
+	if m := reICELLVMError.FindStringSubmatch(output); len(m) > 1 {
+		return []string{"LLVM ERROR:", clipLine(m[1], 120)}
+	}
+	if m := reICEBackendFatal.FindStringSubmatch(output); len(m) > 1 {
+		return []string{"fatal error: error in backend:", clipLine(m[1], 120)}
+	}
+	return nil
+}
+
+func matchesICESig(output string, needles []string) bool {
+	if !detectICE(output) {
+		return false
+	}
+	for _, n := range needles {
+		if n != "" && !strings.Contains(output, n) {
+			return false
+		}
+	}
+	return true
+}
+
+func substICEInputArg(args []string, candPath string) []string {
+	out := make([]string, 0, len(args)+1)
+	found := false
+	for _, a := range args {
+		if a == "{{INPUT}}" {
+			out = append(out, candPath)
+			found = true
+		} else {
+			out = append(out, a)
+		}
+	}
+	if !found {
+		out = append(out, candPath)
+	}
+	return out
+}
+
+func evalICEReduceCheck(ctx context.Context, spec iceReduceSpec, candPath string) bool {
+	if spec.BadTool == "" || candPath == "" {
+		return false
+	}
+	to := time.Duration(max(spec.TimeoutSec, 15)) * time.Second
+	badArgv := append([]string{spec.BadTool}, substICEInputArg(spec.BadArgs, candPath)...)
+	badEnv := mergeEnv(os.Environ(), spec.BadEnv)
+	badOut := runCmd(ctx, badArgv, "", badEnv, to)
+	if badOut.Passed || badOut.ExitCode == 124 || !matchesICESig(badOut.Output, spec.Needles) {
+		return false
+	}
+	if spec.GoodTool != "" {
+		goodArgv := append([]string{spec.GoodTool}, substICEInputArg(spec.GoodArgs, candPath)...)
+		goodEnv := mergeEnv(os.Environ(), spec.GoodEnv)
+		goodOut := runCmd(ctx, goodArgv, "", goodEnv, to)
+		if !goodOut.Passed || goodOut.ExitCode == 124 || matchesICESig(goodOut.Output, spec.Needles) {
+			return false
+		}
+	}
+	return true
+}
+
+func cmdReduceICECheck(ctx context.Context, args []string, stderr io.Writer) error {
+	fs := flag.NewFlagSet("reduce-ice-check", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	specPath := fs.String("spec", "", "ice reduce spec json path")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *specPath == "" || fs.NArg() != 1 {
+		return errors.New("usage: lmc reduce-ice-check -spec <json> <candidate>")
+	}
+	var spec iceReduceSpec
+	if err := readJSON(*specPath, &spec); err != nil {
+		return err
+	}
+	if !evalICEReduceCheck(ctx, spec, fs.Arg(0)) {
+		return errNotInteresting
+	}
+	return nil
+}
+
+func extractStdFlag(args []string) string {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			break
+		}
+		if strings.HasPrefix(a, "-std=") || strings.HasPrefix(a, "--std=") {
+			return a
+		}
+		if (a == "-std" || a == "--std") && i+1 < len(args) {
+			return "-std=" + args[i+1]
+		}
+	}
+	return ""
+}
+
+func findLatestTmpCrashSource(tmpDir string) string {
+	if tmpDir == "" {
+		return ""
+	}
+	entries, err := os.ReadDir(tmpDir)
+	if err != nil {
+		return ""
+	}
+	var bestPath string
+	var bestMod time.Time
+	for _, ent := range entries {
+		if ent.IsDir() {
+			continue
+		}
+		ext := strings.ToLower(filepath.Ext(ent.Name()))
+		switch ext {
+		case ".cpp", ".cc", ".cxx", ".c", ".m", ".mm":
+		default:
+			continue
+		}
+		info, err := ent.Info()
+		if err != nil || info.Size() == 0 {
+			continue
+		}
+		if bestPath == "" || info.ModTime().After(bestMod) {
+			bestPath = filepath.Join(tmpDir, ent.Name())
+			bestMod = info.ModTime()
+		}
+	}
+	return bestPath
+}
+
+func iceOptLevel(prof string) string {
+	if prof == profReleaseLTO {
+		return "-O3"
+	}
+	return "-O2"
+}
+
+func iceReductionBudget(ctx context.Context, o triageOpts) (time.Duration, bool) {
+	timeout := o.ReduceTimeout
+	if timeout <= 0 {
+		timeout = 20 * time.Minute
+	}
+	dl, ok := ctx.Deadline()
+	if !ok {
+		return timeout, true
+	}
+	rem := time.Until(dl)
+	reserve := 2 * time.Minute
+	if o.GoodTC != nil {
+		reserve = max(reserve, rem/2)
+	}
+	avail := rem - reserve
+	if avail <= 30*time.Second {
+		return 0, false
+	}
+	return min(timeout, avail), true
+}
+
+func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS *workspace, buildOutput string) iceReduceResult {
+	var res iceReduceResult
+	if badWS == nil || o.BadTC == nil || ctx.Err() != nil {
+		return res
+	}
+	scratchDir := filepath.Join(absWork, "ice-reduce")
+	if err := os.MkdirAll(scratchDir, 0o755); err != nil {
+		return res
+	}
+	probeTmp := filepath.Join(scratchDir, "probe-tmp")
+	_ = os.MkdirAll(probeTmp, 0o755)
+
+	compRecs, err := readCompileRecs(badWS.ManifestDir)
+	if err != nil {
+		return res
+	}
+
+	var cand compileRec
+	var candSrc, crashOut string
+	found := false
+	seen := make(map[string]bool)
+	probes := 0
+	const maxProbes = 16
+	for i := len(compRecs) - 1; i >= 0 && probes < maxProbes; i-- {
+		if ctx.Err() != nil {
+			return res
+		}
+		rec := compRecs[i]
+		if rec.ExitCode == 0 {
+			continue
+		}
+		if info, err := os.Stat(rec.CWD); err != nil || !info.IsDir() {
+			continue
+		}
+		cands := expandFailedCompileRec(rec)
+		for j := len(cands) - 1; j >= 0 && probes < maxProbes; j-- {
+			c := cands[j]
+			src := resolvePath(c.CWD, c.Source)
+			if c.Source == "" || !fileExists(src) {
+				continue
+			}
+			key := c.CWD + "\x00" + src + "\x00" + c.Output
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			probes++
+
+			outObj := filepath.Join(scratchDir, fmt.Sprintf("probe_%d.o", probes))
+			extraEnv, args := buildFailCompileArgs(c, o.Spec, o.BadTC.SDKRoot, outObj)
+			args = appendBeforeDashDash(args, []string{"-fno-crash-diagnostics"})
+			drv := driverFor(o.BadTC, c.IsCXX)
+			if c.IsCXX && filepath.Base(drv) == "clang" {
+				args = append([]string{"--driver-mode=g++"}, args...)
+			}
+			extraEnv = append(extraEnv, "TMPDIR="+probeTmp)
+			out, runErr := runToolInDirEnv(ctx, drv, args, c.CWD, extraEnv)
+			_ = os.Remove(outObj)
+			if runErr != nil && detectICE(out) {
+				cand, candSrc, crashOut, found = c, src, out, true
+				break
+			}
+		}
+		if found {
+			break
+		}
+	}
+	if !found {
+		return res
+	}
+	res.CulpritTU = formatCulpritTU(badWS.SrcDir, badWS.BuildDir, &compiledObj{SourceFile: candSrc, BadObj: cand.Output})
+
+	needles := extractICESignature(crashOut)
+	if len(needles) == 0 {
+		needles = extractICESignature(buildOutput)
+	}
+
+	ext, drvName := ".c", "clang"
+	lang := "c"
+	if cand.IsCXX {
+		ext, drvName, lang = ".cpp", "clang++", "cpp"
+	}
+	preSrcName := "standalone_tu" + ext
+	preSrcPath := filepath.Join(scratchDir, preSrcName)
+	badDrv := driverFor(o.BadTC, cand.IsCXX)
+
+	preFlags := stripFlags(cand.FullArgs, stripMode|stripOutput|stripDep|stripLink|stripLTO, cand.CWD)
+	preFlags = appendBeforeDashDash(preFlags, []string{"-Wno-error", "-fno-crash-diagnostics", "-E", "-o", preSrcPath})
+	preEnv, preFlags := applySDKRoot(&toolchain{Spec: o.Spec, SDKRoot: o.BadTC.SDKRoot}, preFlags)
+	if cand.IsCXX && filepath.Base(badDrv) == "clang" {
+		preFlags = append([]string{"--driver-mode=g++"}, preFlags...)
+	}
+	if _, preErr := runToolInDirEnv(ctx, badDrv, preFlags, cand.CWD, append(preEnv, "TMPDIR="+probeTmp)); preErr != nil || !fileNonEmpty(preSrcPath) {
+		if pre := cand.PreprocessedPath; pre != "" && fileNonEmpty(pre) {
+			_ = copyFile(pre, preSrcPath, 0o644)
+		} else if tmpSrc := findLatestTmpCrashSource(badWS.TmpDir); tmpSrc != "" {
+			_ = copyFile(tmpSrc, preSrcPath, 0o644)
+		}
+	}
+	if !fileNonEmpty(preSrcPath) {
+		return res
+	}
+	res.PreSrcPath = preSrcPath
+	res.PreSrcName = preSrcName
+
+	selfExe := ""
+	if o.Runner != nil && o.Runner.LMCBin != "" {
+		selfExe = o.Runner.LMCBin
+	} else if exe, exeErr := os.Executable(); exeErr == nil {
+		selfExe = exe
+	}
+	selfExe, _ = filepath.Abs(selfExe)
+
+	drop := append([]string{cand.Source}, cand.Sources...)
+	baseFlags := stripFlags(cand.FullArgs, stripMode|stripOutput|stripDep|stripLink|stripInclude|stripSources|stripHost|stripLTO, cand.CWD, drop...)
+	lvl := iceOptLevel(o.Profile)
+
+	// Try IR-level reduction first for middle-end / backend ICEs.
+	preoptIR := filepath.Join(scratchDir, "preopt.ll")
+	irGenArgs := append(slices.Clone(baseFlags), "-Wno-error", "-Xclang", "-disable-llvm-passes", "-emit-llvm", "-S", "-fno-crash-diagnostics", preSrcPath, "-o", preoptIR)
+	irGenEnv, irGenArgs := applySDKRoot(&toolchain{Spec: o.Spec, SDKRoot: o.BadTC.SDKRoot}, irGenArgs)
+	if cand.IsCXX && filepath.Base(badDrv) == "clang" {
+		irGenArgs = append([]string{"--driver-mode=g++"}, irGenArgs...)
+	}
+	if _, irErr := runToolInDirEnv(ctx, badDrv, irGenArgs, "", append(irGenEnv, "TMPDIR="+probeTmp)); irErr == nil && fileNonEmpty(preoptIR) {
+		type irProbe struct {
+			tool, displayCmd string
+			args             []string
+			isCodeGen        bool
+		}
+		var irProbes []irProbe
+		if o.BadTC.Opt != "" && fileExists(o.BadTC.Opt) {
+			irProbes = append(irProbes, irProbe{
+				tool:       o.BadTC.Opt,
+				args:       []string{lvl, "-disable-output", "{{INPUT}}"},
+				displayCmd: "opt " + lvl + " -disable-output reduced.ll",
+			})
+		}
+		if o.BadTC.LLC != "" && fileExists(o.BadTC.LLC) {
+			llcArgs := []string{lvl}
+			if o.Spec.TargetTriple != "" {
+				llcArgs = append(llcArgs, "-mtriple="+o.Spec.TargetTriple)
+			}
+			llcArgs = append(llcArgs, "-o", os.DevNull, "{{INPUT}}")
+			irProbes = append(irProbes, irProbe{
+				tool:       o.BadTC.LLC,
+				args:       llcArgs,
+				displayCmd: "llc " + lvl + " reduced.ll",
+				isCodeGen:  true,
+			})
+		}
+		if o.BadTC.Clang != "" && fileExists(o.BadTC.Clang) {
+			irClangFlags := append(irCompileFlags(o.Spec, o.Profile, o.BadTC), tuCodegenFlags(cand.FullArgs, cand.CWD)...)
+			irClangFlags = append(irClangFlags, "-fno-crash-diagnostics", "-x", "ir", "-c", "{{INPUT}}", "-o", os.DevNull)
+			irProbes = append(irProbes, irProbe{
+				tool:       o.BadTC.Clang,
+				args:       irClangFlags,
+				displayCmd: "clang " + lvl + " -x ir -c reduced.ll",
+			})
+		}
+		for _, p := range irProbes {
+			spec := iceReduceSpec{
+				BadTool:    p.tool,
+				BadArgs:    p.args,
+				BadEnv:     []string{"TMPDIR=" + probeTmp},
+				Needles:    needles,
+				TimeoutSec: 30,
+			}
+			if !evalICEReduceCheck(ctx, spec, preoptIR) {
+				continue
+			}
+			res.IsCodeGenPass = p.isCodeGen
+			res.StandaloneReproCmd = p.displayCmd
+			outIR := filepath.Join(scratchDir, "reduced.ll")
+			if o.BadTC.LLVMReduce != "" && fileExists(o.BadTC.LLVMReduce) && selfExe != "" {
+				specPath := filepath.Join(scratchDir, "ice_ir_spec.json")
+				scriptPath := filepath.Join(scratchDir, "interesting_ice.sh")
+				scriptBody := fmt.Sprintf("#!/bin/sh\nexec %s reduce-ice-check -spec %s \"$1\"\n", shQuote(selfExe), shQuote(specPath))
+				if writeJSONAtomic(specPath, spec) == nil && os.WriteFile(scriptPath, []byte(scriptBody), 0o755) == nil {
+					if budget, ok := iceReductionBudget(ctx, o); ok {
+						redCtx, cancel := context.WithTimeout(ctx, budget)
+						cmd := exec.CommandContext(redCtx, o.BadTC.LLVMReduce, "-j", "1",
+							"--test="+scriptPath, "-o", outIR, preoptIR)
+						cmd.Dir = scratchDir
+						setCmdProcessGroup(cmd)
+						_ = cmd.Run()
+						cancel()
+					}
+				}
+			}
+			if fileNonEmpty(outIR) && evalICEReduceCheck(ctx, spec, outIR) {
+				res.ReducedIRPath = outIR
+				if raw, rErr := os.ReadFile(outIR); rErr == nil {
+					res.ReducedIR = inlineReducedIR(string(raw))
+				}
+				res.HasReducedIR = true
+			} else {
+				res.ReducedIRPath = preoptIR
+				if raw, rErr := os.ReadFile(preoptIR); rErr == nil {
+					res.ReducedIR = inlineReducedIR(string(raw))
+				}
+				res.HasReducedIR = true
+			}
+			return res
+		}
+	}
+
+	// Frontend / driver ICE reduction via cvise.
+	reducedBase := "reduced" + ext
+	stdFlag := extractStdFlag(cand.FullArgs)
+
+	type srcCand struct {
+		badArgs, goodArgs []string
+		badEnv, goodEnv   []string
+		displayCmd        string
+	}
+	var srcCands []srcCand
+	buildSrcCand := func(args []string, display string) srcCand {
+		bEnv, bArgs := applySDKRoot(&toolchain{Spec: o.Spec, SDKRoot: o.BadTC.SDKRoot}, append(slices.Clone(args), "-fno-crash-diagnostics"))
+		if cand.IsCXX && filepath.Base(badDrv) == "clang" {
+			bArgs = append([]string{"--driver-mode=g++"}, bArgs...)
+		}
+		bEnv = append(bEnv, "TMPDIR="+probeTmp)
+		var gArgs, gEnv []string
+		if o.GoodTC != nil {
+			gDrv := driverFor(o.GoodTC, cand.IsCXX)
+			gEnv, gArgs = applySDKRoot(&toolchain{Spec: o.Spec, SDKRoot: o.GoodTC.SDKRoot}, append(slices.Clone(args), "-fno-crash-diagnostics"))
+			if cand.IsCXX && filepath.Base(gDrv) == "clang" {
+				gArgs = append([]string{"--driver-mode=g++"}, gArgs...)
+			}
+			gEnv = append(gEnv, "TMPDIR="+probeTmp)
+		}
+		return srcCand{badArgs: bArgs, goodArgs: gArgs, badEnv: bEnv, goodEnv: gEnv, displayCmd: display}
+	}
+
+	var minArgs []string
+	var minDisp []string
+	if stdFlag != "" {
+		minArgs = append(minArgs, stdFlag)
+		minDisp = append(minDisp, stdFlag)
+	}
+	minArgs = append(minArgs, "-fsyntax-only", "{{INPUT}}")
+	minDisp = append(minDisp, "-fsyntax-only", reducedBase)
+	srcCands = append(srcCands, buildSrcCand(minArgs, drvName+" "+joinFlags(minDisp)))
+
+	portSyntaxArgs := append(slices.Clone(baseFlags), "-Wno-error", "-fsyntax-only", "{{INPUT}}")
+	portDispArgs := append(slices.Clone(baseFlags), "-fsyntax-only", reducedBase)
+	srcCands = append(srcCands, buildSrcCand(portSyntaxArgs, drvName+" "+joinFlags(portDispArgs)))
+
+	fullCompileArgs := standaloneCompileArgs(cand, "{{INPUT}}", os.DevNull, false)
+	fullDispArgs := standaloneCompileArgs(cand, reducedBase, "reduced.o", true)
+	srcCands = append(srcCands, buildSrcCand(fullCompileArgs, drvName+" "+joinFlags(fullDispArgs)))
+
+	var chosenSpec iceReduceSpec
+	chosenDisplay := ""
+	hasSrcSpec := false
+	for _, sc := range srcCands {
+		spec := iceReduceSpec{
+			BadTool:    badDrv,
+			BadArgs:    sc.badArgs,
+			BadEnv:     sc.badEnv,
+			Needles:    needles,
+			TimeoutSec: 15,
+		}
+		if !evalICEReduceCheck(ctx, spec, preSrcPath) {
+			continue
+		}
+		if o.GoodTC != nil {
+			gDrv := driverFor(o.GoodTC, cand.IsCXX)
+			goodArgv := append([]string{gDrv}, substICEInputArg(sc.goodArgs, preSrcPath)...)
+			gOut := runCmd(ctx, goodArgv, "", mergeEnv(os.Environ(), sc.goodEnv), 30*time.Second)
+			if gOut.Passed && gOut.ExitCode != 124 && !matchesICESig(gOut.Output, needles) {
+				spec.GoodTool = gDrv
+				spec.GoodArgs = sc.goodArgs
+				spec.GoodEnv = sc.goodEnv
+			}
+		}
+		chosenSpec, chosenDisplay, hasSrcSpec = spec, sc.displayCmd, true
+		break
+	}
+	if !hasSrcSpec {
+		return res
+	}
+	res.StandaloneReproCmd = chosenDisplay
+	res.ReducedSourceLang = lang
+
+	cviseBin := strings.TrimSpace(o.CViseBin)
+	if cviseBin == "" {
+		if p, pErr := exec.LookPath("cvise"); pErr == nil {
+			cviseBin = p
+		}
+	}
+	if cviseBin == "" || selfExe == "" {
+		return res
+	}
+
+	cviseDir := filepath.Join(scratchDir, "cvise")
+	cviseTmp := filepath.Join(scratchDir, "cvise-tmp")
+	if os.MkdirAll(cviseDir, 0o755) != nil || os.MkdirAll(cviseTmp, 0o755) != nil {
+		return res
+	}
+	candOut := filepath.Join(cviseDir, reducedBase)
+	if copyFile(preSrcPath, candOut, 0o644) != nil {
+		return res
+	}
+	specPath, _ := filepath.Abs(filepath.Join(scratchDir, "ice_src_spec.json"))
+	if writeJSONAtomic(specPath, chosenSpec) != nil {
+		return res
+	}
+	checkScript := filepath.Join(cviseDir, "check.sh")
+	scriptBody := fmt.Sprintf("#!/bin/sh\nexec %s reduce-ice-check -spec %s %s\n", shQuote(selfExe), shQuote(specPath), shQuote(reducedBase))
+	if os.WriteFile(checkScript, []byte(scriptBody), 0o755) != nil {
+		return res
+	}
+
+	jobs := o.Jobs
+	if jobs <= 0 {
+		jobs = runtime.NumCPU()
+	}
+	jobs = max(1, min(jobs, 8))
+
+	if budget, ok := iceReductionBudget(ctx, o); ok {
+		redCtx, cancel := context.WithTimeout(ctx, budget)
+		cmd := exec.CommandContext(redCtx, cviseBin, "-n", strconv.Itoa(jobs), "./check.sh", reducedBase)
+		cmd.Dir = cviseDir
+		cmd.Env = mergeEnv(os.Environ(), []string{"TMPDIR=" + cviseTmp})
+		setCmdProcessGroup(cmd)
+		_ = cmd.Run()
+		cancel()
+	}
+
+	if fileNonEmpty(candOut) && evalICEReduceCheck(ctx, chosenSpec, candOut) {
+		candInfo, cErr := os.Stat(candOut)
+		preInfo, pErr := os.Stat(preSrcPath)
+		if cErr == nil && pErr == nil && (candInfo.Size() < preInfo.Size() || candInfo.Size() <= maxInlineReducedSourceBytes) {
+			if raw, rErr := os.ReadFile(candOut); rErr == nil {
+				res.ReducedSourcePath = candOut
+				res.ReducedSourceName = reducedBase
+				res.ReducedSource = inlineReducedSource(string(raw))
+				res.HasReducedSource = true
+			}
+		}
+	}
+	return res
 }

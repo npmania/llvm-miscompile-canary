@@ -21,6 +21,15 @@
       </tbody>
     </table>
 
+    {{- if .ReducedSource}}
+    <h2>Reduced Reproducer</h2>
+    <p class="cmd"><code>{{.SourceReproCmd}}</code></p>
+    <pre><code>{{.ReducedSource}}</code></pre>
+    {{- else if .SourceBundleURL}}
+    <h2>Reduced Reproducer</h2>
+    <p>Reduced reproducer exceeds inline limit; see <a href="{{.SourceBundleURL}}">reproducer.tar.zst</a>.</p>
+    {{- end}}
+
     {{- if .ErrorExcerpt}}
     <h2>{{.ErrorHeading}}</h2>
     <pre><code>{{.ErrorExcerpt}}</code></pre>

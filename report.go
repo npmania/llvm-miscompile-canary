@@ -442,8 +442,11 @@ func isValidOptPassName(pass string) bool {
 }
 
 func hasNonInlinedReducedIR(inc *incident) bool {
-	if inc == nil || inc.isBuildFail() || inlineReducedIR(inc.ReducedIR) != "" || !isSafeHTTPURL(inc.BundleURL) {
+	if inc == nil || inlineReducedIR(inc.ReducedIR) != "" || !isSafeHTTPURL(inc.BundleURL) {
 		return false
+	}
+	if inc.isBuildFail() {
+		return inc.HasReducedIR
 	}
 	if inc.HasReducedIR {
 		return true
@@ -451,6 +454,22 @@ func hasNonInlinedReducedIR(inc *incident) bool {
 	return strings.TrimSpace(inc.ReducedIR) != "" &&
 		!strings.Contains(inc.ReducedIR, "...[truncated]") &&
 		!strings.Contains(inc.ReducedIR, "; ... [truncated]")
+}
+
+func inlineReducedSource(raw string) string {
+	raw = strings.ReplaceAll(strings.TrimSpace(raw), "\r\n", "\n")
+	if raw == "" || strings.Contains(raw, "...[truncated]") || strings.Contains(raw, "; ... [truncated]") {
+		return ""
+	}
+	src := sanitizeCode(raw)
+	if src == "" || len(src) > maxInlineReducedSourceBytes {
+		return ""
+	}
+	return src
+}
+
+func hasNonInlinedReducedSource(inc *incident) bool {
+	return inc != nil && inc.HasReducedSource && inlineReducedSource(inc.ReducedSource) == "" && isSafeHTTPURL(inc.BundleURL)
 }
 
 func inlineReducedIR(raw string) string {
@@ -650,6 +669,8 @@ func incidentMetaRows(incs []*incident, htmlMode bool, siteURL string) [][2]stri
 	} else if bad := commitCode(primary.BadSHA); bad != "" {
 		if !isBuild {
 			bad += " (bad snapshot; commit bisect incomplete)"
+		} else if primary.GoodSHA == "" {
+			bad += " (observed; no prior good build)"
 		}
 		add("Commit", bad)
 	}
@@ -1134,6 +1155,20 @@ func formatGroupBody(incs []*incident, key, siteURL string) string {
 	}
 	b.WriteByte('\n')
 	if primary.isBuildFail() {
+		if src := inlineReducedSource(primary.ReducedSource); src != "" {
+			f := fenceFor(src)
+			lang := cmp.Or(sanitizeText(strings.TrimSpace(primary.ReducedSourceLang)), "cpp")
+			cmd := cmp.Or(sanitizeText(strings.TrimSpace(primary.StandaloneReproCmd)), pick(lang == "c", "clang -fsyntax-only reduced.c", "clang++ -fsyntax-only reduced.cpp"))
+			fmt.Fprintf(&b, "`%s`:\n\n%s%s\n%s\n%s\n\n", cmd, f, lang, src, f)
+		} else if hasNonInlinedReducedSource(primary) {
+			fmt.Fprintf(&b, "Reduced reproducer exceeds inline limit; see [reproducer.tar.zst](%s).\n\n", strings.TrimSpace(primary.BundleURL))
+		} else if ir := inlineReducedIR(primary.ReducedIR); ir != "" {
+			f := fenceFor(ir)
+			cmd := cmp.Or(sanitizeText(strings.TrimSpace(primary.StandaloneReproCmd)), reproCommand(primary))
+			fmt.Fprintf(&b, "`%s`:\n\n%sllvm\n%s\n%s\n\n", cmd, f, ir, f)
+		} else if hasNonInlinedReducedIR(primary) {
+			fmt.Fprintf(&b, "Reduced IR exceeds inline limit; see `reduced.ll` in [reproducer.tar.zst](%s).\n\n", strings.TrimSpace(primary.BundleURL))
+		}
 		rawErr := strings.ReplaceAll(strings.TrimSpace(primary.ErrorExcerpt), "\r\n", "\n")
 		if excerpt := clipCode(sanitizeCode(rawErr), 8000); excerpt != "" {
 			f := fenceFor(excerpt)
@@ -1237,6 +1272,7 @@ func pickPrimary(incs []*incident) *incident {
 		if cmp.Or(
 			cmp.Compare(confRank(inc.Confidence), confRank(best.Confidence)),
 			cmp.Compare(boolRank(isICEExcerpt(inc.ErrorExcerpt)), boolRank(isICEExcerpt(best.ErrorExcerpt))),
+			cmp.Compare(boolRank(inlineReducedSource(inc.ReducedSource) != ""), boolRank(inlineReducedSource(best.ReducedSource) != "")),
 			cmp.Compare(boolRank(inlineReducedIR(inc.ReducedIR) != ""), boolRank(inlineReducedIR(best.ReducedIR) != "")),
 			cmp.Compare(boolRank(inc.PassDiff != ""), boolRank(best.PassDiff != "")),
 			cmp.Compare(boolRank(inc.CulpritSHA != ""), boolRank(best.CulpritSHA != "")),

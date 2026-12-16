@@ -32,7 +32,8 @@ const (
 	confLikely      = "likely"
 	confNeedsReview = "needs-review"
 
-	maxInlineReducedIRBytes = 14000
+	maxInlineReducedIRBytes     = 14000
+	maxInlineReducedSourceBytes = 14000
 )
 
 type pkgResult struct {
@@ -92,6 +93,9 @@ type incident struct {
 	LLUBIOutput                 string     `json:"llubi_output,omitempty"`
 	ReducedIR                   string     `json:"reduced_ir,omitempty"`
 	HasReducedIR                bool       `json:"has_reduced_ir,omitempty"`
+	ReducedSource               string     `json:"reduced_source,omitempty"`
+	ReducedSourceLang           string     `json:"reduced_source_lang,omitempty"`
+	HasReducedSource            bool       `json:"has_reduced_source,omitempty"`
 	StandaloneReproCmd          string     `json:"standalone_repro_cmd,omitempty"`
 	PassDiff                    string     `json:"pass_diff,omitempty"`
 	ErrorExcerpt                string     `json:"error_excerpt,omitempty"`
@@ -118,9 +122,10 @@ type state struct {
 	LastSweepSHA       string                  `json:"last_sweep_sha,omitempty"`
 	LastSweepID        string                  `json:"last_sweep_id,omitempty"`
 	LastSweepAt        *time.Time              `json:"last_sweep_at,omitempty"`
-	LastGoodSHA        string                  `json:"last_good_sha,omitempty"`
-	LastGoodByTarget   map[string]string       `json:"last_good_by_target,omitempty"`
-	LastTriage         map[string]triageRecord `json:"last_triage,omitempty"`
+	LastGoodSHA             string                  `json:"last_good_sha,omitempty"`
+	LastGoodByTarget        map[string]string       `json:"last_good_by_target,omitempty"`
+	LastGoodVersionByTarget map[string]string       `json:"last_good_version_by_target,omitempty"`
+	LastTriage              map[string]triageRecord `json:"last_triage,omitempty"`
 	ActiveIncidentIDs  []string                `json:"active_incident_ids,omitempty"`
 	RetainedToolchains []string                `json:"retained_toolchains,omitempty"`
 	UpdatedAt          time.Time               `json:"updated_at"`
@@ -163,6 +168,19 @@ func (s *state) targetGoodSHA(pkg, plat, prof string) string {
 		return ""
 	}
 	return s.LastGoodByTarget[targetKey(pkg, plat, prof)]
+}
+
+func (s *state) targetGoodSHAForVersion(pkg, plat, prof, ver string) string {
+	if s == nil {
+		return ""
+	}
+	key := targetKey(pkg, plat, prof)
+	if ver != "" {
+		if prevVer := s.LastGoodVersionByTarget[key]; prevVer != "" && prevVer != ver {
+			return ""
+		}
+	}
+	return s.LastGoodByTarget[key]
 }
 
 func (i *incident) mergeAffected(targets ...affected) bool {
@@ -327,6 +345,9 @@ func recordSweep(st *state, rec sweep, incidents []*incident, expectedTargets ..
 	if st.LastGoodByTarget == nil {
 		st.LastGoodByTarget = make(map[string]string)
 	}
+	if st.LastGoodVersionByTarget == nil {
+		st.LastGoodVersionByTarget = make(map[string]string)
+	}
 	ts := rec.CompletedAt
 	if ts.IsZero() {
 		ts = time.Now().UTC()
@@ -339,10 +360,20 @@ func recordSweep(st *state, rec sweep, incidents []*incident, expectedTargets ..
 		key := targetKey(r.Package, r.Platform, r.Profile)
 		if r.Status == statusPass {
 			st.LastGoodByTarget[key] = rec.LLVMCommit
+			if r.Version != "" {
+				st.LastGoodVersionByTarget[key] = r.Version
+			}
 			delete(st.LastTriage, key)
 			passed[key] = true
 		} else {
 			anyFail = true
+			if r.Version != "" {
+				if prevVer := st.LastGoodVersionByTarget[key]; prevVer != "" && prevVer != r.Version {
+					delete(st.LastGoodByTarget, key)
+					delete(st.LastGoodVersionByTarget, key)
+					delete(st.LastTriage, key)
+				}
+			}
 		}
 	}
 	refreshStateIncidents(st, incidents, false)
@@ -410,13 +441,19 @@ func loadState(dir string) (*state, error) {
 	var st state
 	err := readJSON(filepath.Join(dir, "state.json"), &st)
 	if errors.Is(err, fs.ErrNotExist) {
-		return &state{LastGoodByTarget: make(map[string]string)}, nil
+		return &state{
+			LastGoodByTarget:        make(map[string]string),
+			LastGoodVersionByTarget: make(map[string]string),
+		}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
 	if st.LastGoodByTarget == nil {
 		st.LastGoodByTarget = make(map[string]string)
+	}
+	if st.LastGoodVersionByTarget == nil {
+		st.LastGoodVersionByTarget = make(map[string]string)
 	}
 	return &st, nil
 }
@@ -568,6 +605,14 @@ func mergeIncident(dir string, inc *incident) (*incident, error) {
 		if inc.HasReducedIR {
 			ex.HasReducedIR = true
 		}
+		if inlineReducedSource(ex.ReducedSource) == "" && inlineReducedSource(inc.ReducedSource) != "" {
+			ex.ReducedSource = inc.ReducedSource
+			ex.ReducedSourceLang = inc.ReducedSourceLang
+		}
+		if inc.HasReducedSource {
+			ex.HasReducedSource = true
+		}
+		setIfEmpty(&ex.StandaloneReproCmd, inc.StandaloneReproCmd)
 		setIfEmpty(&ex.PassDiff, inc.PassDiff)
 		setIfEmpty(&ex.BundleURL, inc.BundleURL)
 		if shouldUpgradeFormal(ex.AliveTVStatus, inc.AliveTVStatus) {

@@ -27,8 +27,13 @@ func TestMain(m *testing.M) {
 		if _, ok := isWrapperArgv0(os.Args[0]); ok {
 			os.Exit(runWrapperMain(os.Args))
 		}
-		if len(os.Args) > 1 && os.Args[1] == "reduce-check" {
-			err := cmdReduceCheck(context.Background(), os.Args[2:], os.Stderr)
+		if len(os.Args) > 1 && (os.Args[1] == "reduce-check" || os.Args[1] == "reduce-ice-check") {
+			var err error
+			if os.Args[1] == "reduce-check" {
+				err = cmdReduceCheck(context.Background(), os.Args[2:], os.Stderr)
+			} else {
+				err = cmdReduceICECheck(context.Background(), os.Args[2:], os.Stderr)
+			}
 			if err != nil {
 				if !errors.Is(err, errNotInteresting) {
 					fmt.Fprintf(os.Stderr, "lmc: %v\n", err)

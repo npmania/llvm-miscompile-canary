@@ -3212,3 +3212,316 @@ func TestRewriteLinkArgsStripsLTOCache(t *testing.T) {
 		t.Fatalf("rewriteLinkArgs(stripLTO=false) = %v, want %v", got, want)
 	}
 }
+
+func TestExtractICESignatureAndMatches(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		out  string
+		want []string
+	}{
+		{
+			name: "glibc",
+			out:  "clang++: Expr.cpp:119: Assertion `BO->getRHS()->isPRValue()' failed.\nPLEASE submit a bug report",
+			want: []string{"Assertion", "BO->getRHS()->isPRValue()"},
+		},
+		{
+			name: "macos",
+			out:  "Assertion failed: (BO->getRHS()->isPRValue()), function skipRValueSubobjectAdjustments, file Expr.cpp, line 119.\nPLEASE submit a bug report",
+			want: []string{"Assertion failed:", "BO->getRHS()->isPRValue()"},
+		},
+		{
+			name: "unreachable",
+			out:  "UNREACHABLE executed at /abs/path/SelectionDAG.cpp:42!\nPLEASE submit a bug report",
+			want: []string{"UNREACHABLE executed at", "SelectionDAG.cpp"},
+		},
+		{
+			name: "llvm_error",
+			out:  "LLVM ERROR: Cannot select: t10: i32 = add t1, t2\n",
+			want: []string{"LLVM ERROR:", "Cannot select: t10: i32 = add t1, t2"},
+		},
+		{
+			name: "backend_fatal",
+			out:  "fatal error: error in backend: ran out of registers\n",
+			want: []string{"fatal error: error in backend:", "ran out of registers"},
+		},
+	}
+	for _, tc := range cases {
+		got := extractICESignature(tc.out)
+		if !slices.Equal(got, tc.want) {
+			t.Fatalf("%s: extractICESignature = %v, want %v", tc.name, got, tc.want)
+		}
+		if !matchesICESig(tc.out, got) {
+			t.Fatalf("%s: matchesICESig failed on own output", tc.name)
+		}
+		if matchesICESig("clang frontend command failed with exit code 134", got) {
+			t.Fatalf("%s: matchesICESig matched unrelated crash", tc.name)
+		}
+	}
+}
+
+func TestTriageFrontendICEWithoutGoodTC(t *testing.T) {
+	t.Parallel()
+	spec, _ := hostToolchainOrSkip(t)
+	selfExe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	tcBin := filepath.Join(tmp, "tc", "bin")
+	if err := os.MkdirAll(tcBin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeExec := func(path, body string) {
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fakeClang := `#!/bin/sh
+set -eu
+out=""
+src=""
+is_pre=0
+skip=0
+for a in "$@"; do
+  if [ "$skip" -eq 1 ]; then skip=0; continue; fi
+  if [ "$skip" -eq 2 ]; then out="$a"; skip=0; continue; fi
+  case "$a" in
+    -o) skip=2 ;;
+    -isysroot|-Xclang|-mllvm|-arch|-target|-x) skip=1 ;;
+    -E) is_pre=1 ;;
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+if [ "$is_pre" -eq 1 ]; then
+  cat "$src" > "$out"
+  exit 0
+fi
+if grep -q "BAD_TRIGGER" "$src"; then
+  printf '%s\n' 'clang++: Expr.cpp:119: Assertion ` + "`" + `BO->getRHS()->isPRValue()'\'' failed.' >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 134
+fi
+[ -z "$out" ] || : > "$out"
+`
+	writeExec(filepath.Join(tcBin, "clang"), fakeClang)
+	writeExec(filepath.Join(tcBin, "clang++"), fakeClang)
+	fakeCVise := filepath.Join(tmp, "cvise")
+	writeExec(fakeCVise, `#!/bin/sh
+set -eu
+if [ "${1:-}" = "-n" ]; then shift 2; fi
+check="$1"
+target="$2"
+"$check" "$target"
+printf 'int BAD_TRIGGER = 1;\n' > "$target"
+"$check" "$target"
+`)
+
+	readTarZst := func(bundlePath string) map[string]int64 {
+		t.Helper()
+		dec, err := exec.Command("zstd", "-d", "-c", bundlePath).Output()
+		if err != nil {
+			t.Fatalf("zstd -d: %v", err)
+		}
+		tr := tar.NewReader(bytes.NewReader(dec))
+		seen := make(map[string]int64)
+		for {
+			hdr, err := tr.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				t.Fatalf("tar: %v", err)
+			}
+			seen[filepath.Base(hdr.Name)] = hdr.Size
+		}
+		return seen
+	}
+
+	badTC, err := resolveToolchain(spec.ID, tcBin, "", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := makeSingleFileRecipe(t, tmp, "z3-fake", "seq.cpp", "int NOISE_LINE = 0;\nint BAD_TRIGGER = 1;\n")
+	if err := os.WriteFile(filepath.Join(rec.Dir, "build.sh"), []byte("#!/bin/sh\nset -eu\n\"$CXX\" -std=gnu++20 -c \"$SRC_DIR/seq.cpp\" -o \"$BUILD_DIR/seq.o\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bundleDir := filepath.Join(tmp, "dist")
+	res, err := triage(context.Background(), triageOpts{
+		Runner:        &runner{LMCBin: selfExe, CacheDir: filepath.Join(tmp, "cache"), Jobs: 2},
+		Recipe:        rec,
+		Spec:          spec,
+		Profile:       profDistroO2,
+		BadTC:         badTC,
+		BadSHA:        "07c8c7965acd6552b20a8aada3831cd06ddee34a",
+		WorkDir:       filepath.Join(tmp, "work"),
+		BundleDir:     bundleDir,
+		BundleBaseURL: "https://example.com/reproducers",
+		CViseBin:      fakeCVise,
+		ReduceTimeout: 2 * time.Minute,
+	})
+	if err != nil {
+		t.Fatalf("triage: %v", err)
+	}
+	if res.Dropped || !res.BuildFailed || !res.IsICE || res.Incident == nil {
+		t.Fatalf("unexpected triage result: %+v", res)
+	}
+	inc := res.Incident
+	if inc.GoodSHA != "" || inc.CulpritTU != "seq.cpp" {
+		t.Fatalf("unexpected incident metadata: good=%q tu=%q", inc.GoodSHA, inc.CulpritTU)
+	}
+	if !inc.HasReducedSource || strings.TrimSpace(inc.ReducedSource) != "int BAD_TRIGGER = 1;" || inc.ReducedSourceLang != "cpp" {
+		t.Fatalf("unexpected reduced source: has=%v lang=%q src=%q", inc.HasReducedSource, inc.ReducedSourceLang, inc.ReducedSource)
+	}
+	if !strings.Contains(inc.StandaloneReproCmd, "-fsyntax-only reduced.cpp") {
+		t.Fatalf("unexpected repro cmd: %q", inc.StandaloneReproCmd)
+	}
+	if res.BundlePath == "" || !fileNonEmpty(res.BundlePath) {
+		t.Fatalf("missing ICE bundle: %q", res.BundlePath)
+	}
+	entries := readTarZst(res.BundlePath)
+	for _, want := range []string{"repro.sh", "summary.json", "reduced.cpp", "standalone_tu.cpp"} {
+		if entries[want] == 0 {
+			t.Fatalf("ICE bundle missing %q; keys=%v", want, entries)
+		}
+	}
+}
+
+func TestTriageIRICEWithLLVMReduce(t *testing.T) {
+	t.Parallel()
+	spec, _ := hostToolchainOrSkip(t)
+	selfExe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	tcBin := filepath.Join(tmp, "tc", "bin")
+	if err := os.MkdirAll(tcBin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeExec := func(path, body string) {
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fakeClang := `#!/bin/sh
+set -eu
+out=""
+src=""
+is_pre=0
+is_ir=0
+skip=0
+for a in "$@"; do
+  if [ "$skip" -eq 1 ]; then skip=0; continue; fi
+  if [ "$skip" -eq 2 ]; then out="$a"; skip=0; continue; fi
+  case "$a" in
+    -o) skip=2 ;;
+    -isysroot|-Xclang|-mllvm|-arch|-target|-x) skip=1 ;;
+    -E) is_pre=1 ;;
+    -emit-llvm) is_ir=1 ;;
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+if [ "$is_pre" -eq 1 ]; then
+  cat "$src" > "$out"
+  exit 0
+fi
+if [ "$is_ir" -eq 1 ]; then
+  printf 'define void @f() {\n  ; IR_NOISE\n  ; IR_TRIGGER\n  ret void\n}\n' > "$out"
+  exit 0
+fi
+echo "LLVM ERROR: Cannot select: foo" >&2
+echo "PLEASE submit a bug report" >&2
+exit 1
+`
+	fakeOpt := `#!/bin/sh
+set -eu
+src=""
+for a in "$@"; do
+  case "$a" in
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+if grep -q "IR_TRIGGER" "$src"; then
+  echo "LLVM ERROR: Cannot select: foo" >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 1
+fi
+`
+	fakeLLVMReduce := `#!/bin/sh
+set -eu
+test_bin=""
+out=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --test=*) test_bin="${1#--test=}" ;;
+    -o) shift; out="$1" ;;
+  esac
+  shift
+done
+printf 'define void @f() {\n  ; IR_TRIGGER\n  ret void\n}\n' > "$out"
+"$test_bin" "$out"
+`
+	writeExec(filepath.Join(tcBin, "clang"), fakeClang)
+	writeExec(filepath.Join(tcBin, "clang++"), fakeClang)
+	writeExec(filepath.Join(tcBin, "opt"), fakeOpt)
+	writeExec(filepath.Join(tcBin, "llvm-reduce"), fakeLLVMReduce)
+
+	badTC, err := resolveToolchain(spec.ID, tcBin, "", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := makeSingleFileRecipe(t, tmp, "ir-ice", "irbug.cpp", "void f() {}\n")
+	if err := os.WriteFile(filepath.Join(rec.Dir, "build.sh"), []byte("#!/bin/sh\nset -eu\n\"$CXX\" -c \"$SRC_DIR/irbug.cpp\" -o \"$BUILD_DIR/irbug.o\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bundleDir := filepath.Join(tmp, "dist")
+	res, err := triage(context.Background(), triageOpts{
+		Runner:        &runner{LMCBin: selfExe, CacheDir: filepath.Join(tmp, "cache"), Jobs: 1},
+		Recipe:        rec,
+		Spec:          spec,
+		Profile:       profDistroO2,
+		BadTC:         badTC,
+		BadSHA:        "07c8c7965acd6552b20a8aada3831cd06ddee34a",
+		WorkDir:       filepath.Join(tmp, "work"),
+		BundleDir:     bundleDir,
+		ReduceTimeout: 2 * time.Minute,
+	})
+	if err != nil {
+		t.Fatalf("triage: %v", err)
+	}
+	if res.Dropped || !res.BuildFailed || !res.IsICE || res.Incident == nil {
+		t.Fatalf("unexpected triage result: %+v", res)
+	}
+	inc := res.Incident
+	if !inc.HasReducedIR || !strings.Contains(inc.ReducedIR, "IR_TRIGGER") || strings.Contains(inc.ReducedIR, "IR_NOISE") {
+		t.Fatalf("unexpected reduced IR: has=%v ir=%q", inc.HasReducedIR, inc.ReducedIR)
+	}
+	if inc.StandaloneReproCmd != "opt -O2 -disable-output reduced.ll" {
+		t.Fatalf("unexpected repro cmd: %q", inc.StandaloneReproCmd)
+	}
+	dec, err := exec.Command("zstd", "-d", "-c", res.BundlePath).Output()
+	if err != nil {
+		t.Fatalf("zstd -d: %v", err)
+	}
+	tr := tar.NewReader(bytes.NewReader(dec))
+	hasLL := false
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatalf("tar: %v", err)
+		}
+		if filepath.Base(hdr.Name) == "reduced.ll" && hdr.Size > 0 {
+			hasLL = true
+		}
+	}
+	if !hasLL {
+		t.Fatalf("IR ICE bundle missing non-empty reduced.ll")
+	}
+}

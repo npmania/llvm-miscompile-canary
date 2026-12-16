@@ -73,6 +73,7 @@ jobs:
               --arg bad "${BAD_SHA}" \
               --arg tid "${SINGLE_TEST}" \
               '[{
+                kind: (if $good == "" then "ice" else "" end),
                 package: $pkg,
                 platform: $plat,
                 profile: $prof,
@@ -85,7 +86,7 @@ jobs:
           fi
 
           enriched="$(printf '%s' "${raw}" | jq -c --arg bad "${BAD_SHA}" '
-            map(select((.good_sha // "") != "") | . + {
+            map(select((.good_sha // "") != "" or (.kind // "") == "ice") | . + {
               bad_sha: (.bad_sha // $bad),
               bad_sha12: ((.bad_sha // $bad)[0:12]),
               test_id: ((.failed_tests // [])[0] // ""),
@@ -141,7 +142,7 @@ jobs:
           PKG: ${{ matrix.package }}
           PLAT: ${{ matrix.platform }}
         run: |
-          pkgs="ccache clang lld ninja-build"
+          pkgs="ccache clang lld ninja-build cvise"
           if [ "${PKG}" = "dav1d" ]; then
             pkgs="$pkgs meson"
           fi
@@ -188,13 +189,16 @@ jobs:
           set -euo pipefail
           good12="${GOOD_SHA:0:12}"
           bad12="${BAD_SHA:0:12}"
-          mkdir -p "${RUNNER_TEMP}/tc-good" "${RUNNER_TEMP}/tc-bad"
+          mkdir -p "${RUNNER_TEMP}/tc-bad"
 
-          gh release download "toolchain-${good12}" \
-            --pattern "llvm-${good12}-${TC_PLAT}.tar.zst" \
-            --dir "${RUNNER_TEMP}/tc-good"
-          zstd -dc "${RUNNER_TEMP}/tc-good/llvm-${good12}-${TC_PLAT}.tar.zst" | tar -xf - -C "${RUNNER_TEMP}/tc-good"
-          rm -f "${RUNNER_TEMP}/tc-good/llvm-${good12}-${TC_PLAT}.tar.zst"
+          if [ -n "${GOOD_SHA}" ]; then
+            mkdir -p "${RUNNER_TEMP}/tc-good"
+            gh release download "toolchain-${good12}" \
+              --pattern "llvm-${good12}-${TC_PLAT}.tar.zst" \
+              --dir "${RUNNER_TEMP}/tc-good"
+            zstd -dc "${RUNNER_TEMP}/tc-good/llvm-${good12}-${TC_PLAT}.tar.zst" | tar -xf - -C "${RUNNER_TEMP}/tc-good"
+            rm -f "${RUNNER_TEMP}/tc-good/llvm-${good12}-${TC_PLAT}.tar.zst"
+          fi
 
           gh release download "toolchain-${bad12}" \
             --pattern "llvm-${bad12}-${TC_PLAT}.tar.zst" \
@@ -213,6 +217,7 @@ jobs:
             ccache-bisect-${{ matrix.platform }}-
 
       - name: Fetch llvm-project history
+        if: matrix.good_sha != ''
         env:
           GOOD_SHA: ${{ matrix.good_sha }}
           BAD_SHA: ${{ matrix.bad_sha }}
@@ -237,6 +242,9 @@ jobs:
           set -euo pipefail
           mkdir -p out/dist out/store out/ir
           extra_args=()
+          if [ -n "${GOOD_SHA}" ]; then
+            extra_args+=(-good-tc "${RUNNER_TEMP}/tc-good/bin" -good "${GOOD_SHA}" -llvm "${RUNNER_TEMP}/llvm-project")
+          fi
           if [ -n "${TEST_ID}" ]; then
             extra_args+=(-test "${TEST_ID}")
           fi
@@ -251,11 +259,8 @@ jobs:
             -pkg "${PKG}" \
             -plat "${PLAT}" \
             -prof "${PROF}" \
-            -good-tc "${RUNNER_TEMP}/tc-good/bin" \
             -bad-tc "${RUNNER_TEMP}/tc-bad/bin" \
-            -good "${GOOD_SHA}" \
             -bad "${BAD_SHA}" \
-            -llvm "${RUNNER_TEMP}/llvm-project" \
             -dir "${RUNNER_TEMP}/triage-work" \
             -cache "${RUNNER_TEMP}/lmc-cache" \
             -bundle out/dist \
@@ -263,6 +268,7 @@ jobs:
             -out out/incident.json \
             -status-out out/status.json \
             -timeout 215m \
+            -reduce-timeout 20m \
             -commit-timeout 90m \
             "${extra_args[@]}" 2>&1 | tee out/triage.log
           rc=${PIPESTATUS[0]}
