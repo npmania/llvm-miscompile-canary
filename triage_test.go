@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -3915,5 +3916,221 @@ printf 'define void @f() {\n  ; PREPASS_TRIGGER\n  ret void\n}\n' > "$out"
 	}
 	if !inc.HasReducedIR || !strings.Contains(inc.ReducedIR, "PREPASS_TRIGGER") || strings.Contains(inc.ReducedIR, "PREPASS_NOISE") {
 		t.Fatalf("unexpected reduced IR: has=%v ir=%q", inc.HasReducedIR, inc.ReducedIR)
+	}
+}
+
+func TestTriageDeferICECViseAndReduceICE(t *testing.T) {
+	t.Parallel()
+	spec, _ := hostToolchainOrSkip(t)
+	selfExe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	tcBin := filepath.Join(tmp, "tc", "bin")
+	if err := os.MkdirAll(tcBin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeExec := func(path, body string) {
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	fakeClang := `#!/bin/sh
+set -eu
+out=""
+src=""
+is_pre=0
+skip=0
+for a in "$@"; do
+  if [ "$skip" -eq 1 ]; then skip=0; continue; fi
+  if [ "$skip" -eq 2 ]; then out="$a"; skip=0; continue; fi
+  case "$a" in
+    -o) skip=2 ;;
+    -isysroot|-Xclang|-mllvm|-arch|-target|-x) skip=1 ;;
+    -E) is_pre=1 ;;
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+if [ "$is_pre" -eq 1 ]; then
+  cat "$src" > "$out"
+  exit 0
+fi
+if grep -q "BAD_TRIGGER" "$src"; then
+  printf '%s\n' 'clang++: Expr.cpp:119: Assertion ` + "`" + `BO->getRHS()->isPRValue()'\'' failed.' >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 134
+fi
+[ -z "$out" ] || : > "$out"
+`
+	writeExec(filepath.Join(tcBin, "clang"), fakeClang)
+	writeExec(filepath.Join(tcBin, "clang++"), fakeClang)
+	writeExec(filepath.Join(tcBin, "ld.lld"), "#!/bin/sh\nexit 0\n")
+	writeExec(filepath.Join(tcBin, "ld64.lld"), "#!/bin/sh\nexit 0\n")
+
+	failCVise := filepath.Join(tmp, "fail-cvise")
+	writeExec(failCVise, "#!/bin/sh\necho 'cvise must not run during deferred triage' >&2\nexit 99\n")
+
+	fakeCVise := filepath.Join(tmp, "cvise")
+	writeExec(fakeCVise, `#!/bin/sh
+set -eu
+if [ "${1:-}" = "-n" ]; then shift 2; fi
+check="$1"
+target="$2"
+"$check" "$target"
+printf 'int BAD_TRIGGER = 1;\n' > "$target"
+"$check" "$target"
+`)
+
+	var srcBuf strings.Builder
+	srcBuf.WriteString("int KEEP_PREFIX = 0;\nint BAD_TRIGGER = 1;\n")
+	for i := range 220 {
+		fmt.Fprintf(&srcBuf, "int trailing_%d = %d;\n", i, i)
+	}
+
+	badTC, err := resolveToolchain(spec.ID, tcBin, "", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := makeSingleFileRecipe(t, tmp, "z3-defer", "seq.cpp", srcBuf.String())
+	if err := os.WriteFile(filepath.Join(rec.Dir, "build.sh"), []byte("#!/bin/sh\nset -eu\n\"$CXX\" -std=gnu++20 -c \"$SRC_DIR/seq.cpp\" -o \"$BUILD_DIR/seq.o\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bundleDir := filepath.Join(tmp, "dist")
+	iceOutDir := filepath.Join(tmp, "ice")
+	res, err := triage(context.Background(), triageOpts{
+		Runner:        &runner{LMCBin: selfExe, CacheDir: filepath.Join(tmp, "cache"), Jobs: 2},
+		Recipe:        rec,
+		Spec:          spec,
+		Profile:       profDistroO2,
+		BadTC:         badTC,
+		BadSHA:        "07c8c7965acd6552b20a8aada3831cd06ddee34a",
+		WorkDir:       filepath.Join(tmp, "work"),
+		BundleDir:     bundleDir,
+		BundleBaseURL: "https://example.com/reproducers",
+		CViseBin:      failCVise,
+		ICEOutDir:     iceOutDir,
+		ReduceTimeout: 2 * time.Minute,
+	})
+	if err != nil {
+		t.Fatalf("deferred triage: %v", err)
+	}
+	if res.Dropped || !res.BuildFailed || !res.IsICE || res.Incident == nil {
+		t.Fatalf("unexpected triage result: %+v", res)
+	}
+	inc := res.Incident
+	if inc.HasReducedSource || inc.ReducedSource != "" {
+		t.Fatalf("deferred triage should not populate ReducedSource inline, got has=%v len=%d", inc.HasReducedSource, len(inc.ReducedSource))
+	}
+	if !strings.Contains(inc.StandaloneReproCmd, "-fsyntax-only reduced.cpp") {
+		t.Fatalf("unexpected StandaloneReproCmd: %q", inc.StandaloneReproCmd)
+	}
+
+	jobPath := filepath.Join(iceOutDir, "ice_job.json")
+	var job iceReduceJob
+	if err := readJSON(jobPath, &job); err != nil {
+		t.Fatalf("read ice_job.json: %v", err)
+	}
+	if job.PreSrcFile != "standalone_tu.cpp" || job.TrimmedFile != "trimmed.cpp" || job.ReducedFile != "reduced.cpp" {
+		t.Fatalf("unexpected staged job files: %+v", job)
+	}
+	if !fileNonEmpty(filepath.Join(iceOutDir, job.PreSrcFile)) || !fileNonEmpty(filepath.Join(iceOutDir, job.TrimmedFile)) {
+		t.Fatalf("missing staged source files in %s", iceOutDir)
+	}
+
+	incPath := filepath.Join(tmp, "incident.json")
+	if err := writeJSONAtomic(incPath, inc); err != nil {
+		t.Fatal(err)
+	}
+
+	var outBuf, errBuf bytes.Buffer
+	err = cmdReduceICE(context.Background(), []string{
+		"-job", jobPath,
+		"-inc", incPath,
+		"-bad-tc", tcBin,
+		"-bundle", bundleDir,
+		"-cvise", fakeCVise,
+		"-timeout", "2m",
+		"-jobs", "1",
+	}, &outBuf, &errBuf)
+	if err != nil {
+		t.Fatalf("cmdReduceICE: %v\nstderr=%s", err, errBuf.String())
+	}
+	if !strings.Contains(outBuf.String(), "reduce-ice: "+inc.ID) {
+		t.Fatalf("unexpected cmdReduceICE stdout: %q", outBuf.String())
+	}
+
+	var updated incident
+	if err := readJSON(incPath, &updated); err != nil {
+		t.Fatalf("read updated incident.json: %v", err)
+	}
+	if !updated.HasReducedSource || strings.TrimSpace(updated.ReducedSource) != "int BAD_TRIGGER = 1;" || updated.ReducedSourceLang != "cpp" {
+		t.Fatalf("unexpected reduced incident: has=%v lang=%q src=%q", updated.HasReducedSource, updated.ReducedSourceLang, updated.ReducedSource)
+	}
+
+	if _, zErr := exec.LookPath("zstd"); zErr == nil {
+		bundlePath := filepath.Join(bundleDir, "reproducer-"+inc.ID+".tar.zst")
+		dec, err := exec.Command("zstd", "-d", "-c", bundlePath).Output()
+		if err != nil {
+			t.Fatalf("zstd -d: %v", err)
+		}
+		tr := tar.NewReader(bytes.NewReader(dec))
+		seen := make(map[string][]byte)
+		for {
+			hdr, err := tr.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				t.Fatalf("tar: %v", err)
+			}
+			data, err := io.ReadAll(tr)
+			if err != nil {
+				t.Fatalf("read tar entry %s: %v", hdr.Name, err)
+			}
+			seen[filepath.Base(hdr.Name)] = data
+		}
+		for _, want := range []string{"repro.sh", "summary.json", "reduced.cpp", "standalone_tu.cpp"} {
+			if len(seen[want]) == 0 {
+				t.Fatalf("repackaged ICE bundle missing %q", want)
+			}
+		}
+		var sumInc incident
+		if err := json.Unmarshal(seen["summary.json"], &sumInc); err != nil {
+			t.Fatalf("unmarshal bundle summary.json: %v", err)
+		}
+		if !sumInc.HasReducedSource || strings.TrimSpace(sumInc.ReducedSource) != "int BAD_TRIGGER = 1;" {
+			t.Fatalf("bundle summary.json not updated: has=%v src=%q", sumInc.HasReducedSource, sumInc.ReducedSource)
+		}
+	}
+
+	// Verify cross-host --target injection in buildDeferredICESpec.
+	linuxSpec, err := lookupPlatform(platLinuxX86)
+	if err != nil {
+		t.Fatal(err)
+	}
+	crossJob := iceReduceJob{
+		Platform:     platDarwinARM,
+		TargetTriple: "arm64-apple-darwin",
+		IsCXX:        true,
+		Args:         []string{"-std=gnu++20", "-fsyntax-only", "-w", "{{INPUT}}"},
+	}
+	crossSpec := buildDeferredICESpec(crossJob, linuxSpec, badTC, nil, "/tmp", true)
+	if len(crossSpec.BadArgs) == 0 || crossSpec.BadArgs[0] != "--target=arm64-apple-darwin" {
+		t.Fatalf("expected --target=arm64-apple-darwin first, got %v", crossSpec.BadArgs)
+	}
+	crossJobAlready := crossJob
+	crossJobAlready.Args = []string{"--target=arm64-apple-darwin", "-fsyntax-only", "{{INPUT}}"}
+	noDupSpec := buildDeferredICESpec(crossJobAlready, linuxSpec, badTC, nil, "/tmp", true)
+	countTarget := 0
+	for _, a := range noDupSpec.BadArgs {
+		if strings.HasPrefix(a, "--target=") {
+			countTarget++
+		}
+	}
+	if countTarget != 1 {
+		t.Fatalf("expected single --target flag without duplication, got %v", noDupSpec.BadArgs)
 	}
 }

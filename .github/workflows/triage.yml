@@ -142,7 +142,7 @@ jobs:
           PKG: ${{ matrix.package }}
           PLAT: ${{ matrix.platform }}
         run: |
-          pkgs="ccache clang lld ninja-build cvise"
+          pkgs="ccache clang lld ninja-build"
           if [ "${PKG}" = "dav1d" ]; then
             pkgs="$pkgs meson"
           fi
@@ -240,7 +240,7 @@ jobs:
           BAD_SHA: ${{ matrix.bad_sha }}
         run: |
           set -euo pipefail
-          mkdir -p out/dist out/store out/ir
+          mkdir -p out/dist out/store out/ir out/ice
           extra_args=()
           if [ -n "${GOOD_SHA}" ]; then
             extra_args+=(-good-tc "${RUNNER_TEMP}/tc-good/bin" -good "${GOOD_SHA}" -llvm "${RUNNER_TEMP}/llvm-project")
@@ -251,11 +251,6 @@ jobs:
 
           if command -v ccache >/dev/null 2>&1; then
             ccache -z || true
-          fi
-
-          reduce_timeout="20m"
-          if [ -z "${GOOD_SHA}" ]; then
-            reduce_timeout="45m"
           fi
 
           set +e
@@ -272,8 +267,9 @@ jobs:
             -store out/store \
             -out out/incident.json \
             -status-out out/status.json \
+            -ice-out out/ice \
             -timeout 215m \
-            -reduce-timeout "${reduce_timeout}" \
+            -reduce-timeout 20m \
             -commit-timeout 90m \
             "${extra_args[@]}" 2>&1 | tee out/triage.log
           rc=${PIPESTATUS[0]}
@@ -441,9 +437,149 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  ice-reduce:
+    name: Reduce Frontend ICE (cvise)
+    needs: [prepare, triage]
+    if: always() && !cancelled() && needs.prepare.outputs.has_entries == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v7
+        with:
+          ref: master
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+
+      - name: Download triage artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: triage-*
+          path: triaged
+
+      - name: Check for deferred ICE reduction jobs
+        id: check_ice
+        run: |
+          mkdir -p triaged
+          ice_count="$(find triaged -name 'ice_job.json' | wc -l | tr -d ' ')"
+          echo "ice_count=${ice_count}" >> "$GITHUB_OUTPUT"
+          if [ "${ice_count}" -gt 0 ]; then
+            echo "has_ice=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_ice=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install cvise
+        if: steps.check_ice.outputs.has_ice == 'true'
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update -qq
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends cvise zstd
+
+      - name: Set up Go
+        if: steps.check_ice.outputs.has_ice == 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Build lmc
+        if: steps.check_ice.outputs.has_ice == 'true'
+        run: go build -o lmc .
+
+      - name: Run cvise ICE reduction
+        if: steps.check_ice.outputs.has_ice == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ICE_COUNT: ${{ steps.check_ice.outputs.ice_count }}
+        run: |
+          set -euo pipefail
+          per_job_mins=$(( 200 / ICE_COUNT ))
+          if [ "${per_job_mins}" -gt 180 ]; then
+            per_job_mins=180
+          elif [ "${per_job_mins}" -lt 30 ]; then
+            per_job_mins=30
+          fi
+
+          download_tc() {
+            local sha="$1"
+            local sha12="${sha:0:12}"
+            local dest="${RUNNER_TEMP}/tc/${sha12}"
+            if [ -d "${dest}/bin" ]; then
+              return 0
+            fi
+            mkdir -p "${dest}"
+            if ! gh release download "toolchain-${sha12}" \
+              --pattern "llvm-${sha12}-linux-x86_64.tar.zst" \
+              --dir "${dest}"; then
+              rm -rf "${dest}"
+              return 1
+            fi
+            zstd -dc "${dest}/llvm-${sha12}-linux-x86_64.tar.zst" | tar -xf - -C "${dest}"
+            rm -f "${dest}/llvm-${sha12}-linux-x86_64.tar.zst"
+          }
+
+          mkdir -p ice-reduced
+          for dir in triaged/triage-*; do
+            [ -d "${dir}" ] || continue
+            inc="${dir}/incident.json"
+            job="${dir}/ice/ice_job.json"
+            [ -f "${inc}" ] && [ -f "${job}" ] || continue
+
+            bad_sha="$(jq -r '.bad_sha // ""' "${job}")"
+            good_sha="$(jq -r '.good_sha // ""' "${job}")"
+            use_good="$(jq -r '.use_good // false' "${job}")"
+            if [ -z "${bad_sha}" ]; then
+              echo "::warning::missing bad_sha in ${job}; skipping"
+              continue
+            fi
+            if ! download_tc "${bad_sha}"; then
+              echo "::warning::failed to download toolchain-${bad_sha:0:12} for ${dir}; skipping cvise"
+              continue
+            fi
+            bad_tc="${RUNNER_TEMP}/tc/${bad_sha:0:12}/bin"
+
+            extra_args=()
+            if [ "${use_good}" = "true" ] && [ -n "${good_sha}" ]; then
+              if download_tc "${good_sha}"; then
+                extra_args+=(-good-tc "${RUNNER_TEMP}/tc/${good_sha:0:12}/bin")
+              else
+                echo "::warning::failed to download good toolchain-${good_sha:0:12}; reducing without good comparator"
+              fi
+            fi
+
+            if ./lmc reduce-ice \
+              -job "${job}" \
+              -inc "${inc}" \
+              -bad-tc "${bad_tc}" \
+              -bundle "${dir}/dist" \
+              -timeout "${per_job_mins}m" \
+              "${extra_args[@]}"; then
+              name="$(basename "${dir}")"
+              mkdir -p "ice-reduced/${name}/dist"
+              cp -f "${inc}" "ice-reduced/${name}/incident.json"
+              cp -f "${dir}"/dist/reproducer-*.tar.zst "ice-reduced/${name}/dist/" 2>/dev/null || true
+            else
+              echo "::warning::reduce-ice failed for ${dir}"
+            fi
+          done
+
+      - name: Upload reduced ICE bundle
+        if: always() && steps.check_ice.outputs.has_ice == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: triaged-ice
+          path: ice-reduced/
+          if-no-files-found: ignore
+          retention-days: 7
+
   publish:
     name: Upload Reproducers, Update Dashboard & Sync GitHub Issues
-    needs: [prepare, triage, alive2-verify]
+    needs: [prepare, triage, alive2-verify, ice-reduce]
     if: always() && !cancelled() && needs.prepare.outputs.has_entries == 'true'
     runs-on: ubuntu-24.04
     concurrency:
@@ -490,6 +626,29 @@ jobs:
         with:
           pattern: triage-*
           path: verified
+
+      - name: Download reduced ICE artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: triaged-ice
+          path: ice-reduced
+
+      - name: Overlay reduced ICE results
+        run: |
+          set -euo pipefail
+          for dir in ice-reduced/triage-*; do
+            [ -d "${dir}" ] || continue
+            name="$(basename "${dir}")"
+            mkdir -p "verified/${name}/dist"
+            if [ -f "${dir}/incident.json" ]; then
+              cp -f "${dir}/incident.json" "verified/${name}/incident.json"
+            fi
+            if [ -d "${dir}/dist" ]; then
+              rm -f "verified/${name}"/dist/reproducer-*.tar.zst
+              cp -f "${dir}"/dist/reproducer-*.tar.zst "verified/${name}/dist/" 2>/dev/null || true
+            fi
+          done
 
       - name: Checkout orphan data and gh-pages branches
         env:

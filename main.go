@@ -70,6 +70,8 @@ func runCLI(ctx context.Context, argv []string, stdout, stderr io.Writer) int {
 		err = cmdMergeIncident(args, stdout, stderr)
 	case "alive-check":
 		err = cmdAliveCheck(ctx, args, stdout, stderr)
+	case "reduce-ice":
+		err = cmdReduceICE(ctx, args, stdout, stderr)
 	case "reduce-check":
 		err = cmdReduceCheck(ctx, args, stderr)
 	case "reduce-ice-check":
@@ -110,6 +112,7 @@ subcommands:
   record-triage    record a triage outcome into store state
   merge-incident   merge an incident JSON file into the store
   alive-check      run alive-tv on before/after IR and update an incident
+  reduce-ice       run deferred cvise reduction for a staged frontend ICE
   reduce-check     internal llvm-reduce interestingness check
   reduce-ice-check internal ICE interestingness check
   site             render static HTML pages from store data
@@ -843,6 +846,7 @@ func cmdTriage(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	sdkRoot := fs.String("sdkroot", "", "explicit Darwin SDK root")
 	aliveTV := fs.String("alive-tv", "", "explicit alive-tv binary")
 	cviseBin := fs.String("cvise", "", "optional cvise binary for frontend ICE reduction")
+	iceOut := fs.String("ice-out", "", "optional dir to stage deferred frontend ICE reduction")
 	goodSHA := fs.String("good", "good", "good LLVM SHA")
 	badSHA := fs.String("bad", "bad", "bad LLVM SHA")
 	llvmSrc := fs.String("llvm", "", "llvm-project checkout dir")
@@ -905,7 +909,7 @@ func cmdTriage(ctx context.Context, args []string, stdout, stderr io.Writer) err
 		Runner: &runner{CacheDir: *cache, Jobs: *jobs}, Recipe: rec, Spec: badTC.Spec, Profile: *prof,
 		GoodTC: goodTC, BadTC: badTC, GoodSHA: effectiveGoodSHA, BadSHA: *badSHA, TestID: *testID,
 		WorkDir: *dir, BundleDir: *bundle, BundleBaseURL: *bundleURL, LLVMSrcDir: *llvmSrc,
-		CViseBin: *cviseBin, ReduceTimeout: *reduceTimeout, CommitTimeout: *commitTimeout, Jobs: *jobs,
+		CViseBin: *cviseBin, ICEOutDir: *iceOut, ReduceTimeout: *reduceTimeout, CommitTimeout: *commitTimeout, Jobs: *jobs,
 	})
 	if err != nil {
 		return failWithStatus(err)
