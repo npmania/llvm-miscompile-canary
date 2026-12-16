@@ -22,11 +22,11 @@
         </tr>
         <tr>
           <th scope="row">Commit</th>
-          <td><a href="https://github.com/llvm/llvm-project/commit/07c8c7965acd6552b20a8aada3831cd06ddee34a" rel="noopener"><code>07c8c7965acd</code></a></td>
+          <td><a href="https://github.com/llvm/llvm-project/commit/07c8c7965acd6552b20a8aada3831cd06ddee34a" rel="noopener"><code>07c8c7965acd</code></a> (observed; no prior good build)</td>
         </tr>
         <tr>
-          <th scope="row">Range</th>
-          <td><a href="https://github.com/llvm/llvm-project/compare/752712fdd3857d1471ec856d3dcc1442efd910f8...07c8c7965acd6552b20a8aada3831cd06ddee34a" rel="noopener"><code>752712fdd385</code> .. <code>07c8c7965acd</code></a></td>
+          <th scope="row">TU</th>
+          <td><code>src/ast/seq/seq_mem_facet.cpp</code></td>
         </tr>
         <tr>
           <th scope="row">Targets</th>
@@ -34,10 +34,12 @@
         </tr>
         <tr>
           <th scope="row">Artifacts</th>
-          <td><a href="https://github.com/npmania/llvm-miscompile-canary/issues/2">issue #2</a></td>
+          <td><a href="https://github.com/npmania/llvm-miscompile-canary/releases/download/reproducers/reproducer-z3-linux-x86-64-distro-o2-07c8c796.tar.zst">reproducer.tar.zst</a> · <a href="https://github.com/npmania/llvm-miscompile-canary/issues/2">issue #2</a></td>
         </tr>
       </tbody>
     </table>
+    <h2>Reduced Reproducer</h2>
+    <p>Reduced reproducer exceeds inline limit; see <a href="https://github.com/npmania/llvm-miscompile-canary/releases/download/reproducers/reproducer-z3-linux-x86-64-distro-o2-07c8c796.tar.zst">reproducer.tar.zst</a>.</p>
     <h2>Build Error</h2>
     <pre><code>[compiler ICE] Assertion failed: (BO-&gt;getRHS()-&gt;isPRValue()), function skipRValueSubobjectAdjustments, file Expr.cpp, line 119.
 PLEASE submit a bug report to  and include the crash backtrace and dumped files.
