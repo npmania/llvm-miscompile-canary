@@ -443,6 +443,8 @@ jobs:
     if: always() && !cancelled() && needs.prepare.outputs.has_entries == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    outputs:
+      has_ice: ${{ steps.check_ice.outputs.has_ice }}
     env:
       GOTOOLCHAIN: auto
     steps:
@@ -524,7 +526,7 @@ jobs:
           }
 
           mkdir -p ice-reduced
-          for dir in triaged/triage-*; do
+          for dir in triaged triaged/triage-*; do
             [ -d "${dir}" ] || continue
             inc="${dir}/incident.json"
             job="${dir}/ice/ice_job.json"
@@ -559,10 +561,14 @@ jobs:
               -bundle "${dir}/dist" \
               -timeout "${per_job_mins}m" \
               "${extra_args[@]}"; then
-              name="$(basename "${dir}")"
-              mkdir -p "ice-reduced/${name}/dist"
-              cp -f "${inc}" "ice-reduced/${name}/incident.json"
-              cp -f "${dir}"/dist/reproducer-*.tar.zst "ice-reduced/${name}/dist/" 2>/dev/null || true
+              if [ "${dir}" = "triaged" ]; then
+                dst="ice-reduced"
+              else
+                dst="ice-reduced/$(basename "${dir}")"
+              fi
+              mkdir -p "${dst}/dist"
+              cp -f "${inc}" "${dst}/incident.json"
+              cp -f "${dir}"/dist/reproducer-*.tar.zst "${dst}/dist/" 2>/dev/null || true
             else
               echo "::warning::reduce-ice failed for ${dir}"
             fi
@@ -628,6 +634,7 @@ jobs:
           path: verified
 
       - name: Download reduced ICE artifacts
+        if: needs.ice-reduce.outputs.has_ice == 'true'
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
@@ -635,18 +642,26 @@ jobs:
           path: ice-reduced
 
       - name: Overlay reduced ICE results
+        if: needs.ice-reduce.outputs.has_ice == 'true'
         run: |
           set -euo pipefail
-          for dir in ice-reduced/triage-*; do
+          for dir in ice-reduced ice-reduced/triage-*; do
             [ -d "${dir}" ] || continue
-            name="$(basename "${dir}")"
-            mkdir -p "verified/${name}/dist"
+            if [ "${dir}" = "ice-reduced" ]; then
+              dst="verified"
+            else
+              dst="verified/$(basename "${dir}")"
+            fi
             if [ -f "${dir}/incident.json" ]; then
-              cp -f "${dir}/incident.json" "verified/${name}/incident.json"
+              mkdir -p "${dst}/dist"
+              cp -f "${dir}/incident.json" "${dst}/incident.json"
             fi
             if [ -d "${dir}/dist" ]; then
-              rm -f "verified/${name}"/dist/reproducer-*.tar.zst
-              cp -f "${dir}"/dist/reproducer-*.tar.zst "verified/${name}/dist/" 2>/dev/null || true
+              mkdir -p "${dst}/dist"
+              if ls "${dir}"/dist/reproducer-*.tar.zst >/dev/null 2>&1; then
+                rm -f "${dst}"/dist/reproducer-*.tar.zst
+                cp -f "${dir}"/dist/reproducer-*.tar.zst "${dst}/dist/"
+              fi
             fi
           done
 
