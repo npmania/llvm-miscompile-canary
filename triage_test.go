@@ -3612,6 +3612,16 @@ for a in "$@"; do
   esac
 done
 case "$(cat "$src")" in
+  *MATCH_WITH_ERR*)
+    echo "foo.cpp:2:5: error: use of undeclared identifier 'x'" >&2
+    echo "Assertion failed: (BO->getRHS()->isPRValue())" >&2
+    echo "PLEASE submit a bug report" >&2
+    exit 134 ;;
+  *MATCH_DRIVER_ERR*)
+    echo "Assertion failed: (BO->getRHS()->isPRValue())" >&2
+    echo "PLEASE submit a bug report" >&2
+    echo "clang++: error: clang frontend command failed due to signal" >&2
+    exit 134 ;;
   *MATCH*)
     echo "Assertion failed: (BO->getRHS()->isPRValue())" >&2
     echo "PLEASE submit a bug report" >&2
@@ -3690,6 +3700,75 @@ exit 0
 	}
 	if !runCheck(regScript, "match.cpp") {
 		t.Fatalf("regSpec rejected valid regression match")
+	}
+
+	strictSpec := preSpec
+	strictSpec.DisallowErrors = true
+	strictScript := filepath.Join(tmp, "check_strict.sh")
+	writeTool(strictScript, generateICECheckScript(strictSpec, "cand.cpp"))
+
+	for _, tc := range []struct {
+		name string
+		body string
+		want bool
+	}{
+		{"strict_with_err", "int MATCH_WITH_ERR = 1;\n", false},
+		{"strict_driver_err", "int MATCH_DRIVER_ERR = 1;\n", true},
+	} {
+		cand := filepath.Join(tmp, tc.name+".cpp")
+		if err := os.WriteFile(cand, []byte(tc.body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := runCheck(strictScript, tc.name+".cpp"); got != tc.want {
+			t.Fatalf("strictSpec %s: got %v, want %v", tc.name, got, tc.want)
+		}
+		if got := evalICEReduceCheck(context.Background(), strictSpec, cand); got != tc.want {
+			t.Fatalf("evalICEReduceCheck %s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestCloseUnclosedBraces(t *testing.T) {
+	t.Parallel()
+	tmp := t.TempDir()
+	fakeClang := filepath.Join(tmp, "clang++")
+	err := os.WriteFile(fakeClang, []byte(`#!/bin/sh
+set -eu
+src="$1"
+open=$(grep -o '{' "$src" | wc -l)
+close=$(grep -o '}' "$src" | wc -l)
+if [ "$open" -ne "$close" ]; then
+  echo "cand.cpp:5:1: error: expected '}'" >&2
+  echo "Assertion failed: (BO->getRHS()->isPRValue())" >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 134
+fi
+if grep -q '^;$' "$src"; then
+  echo "Assertion failed: (BO->getRHS()->isPRValue())" >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 134
+fi
+exit 0
+`), 0o755)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := iceReduceSpec{
+		BadTool:        fakeClang,
+		BadArgs:        []string{"{{INPUT}}"},
+		Needles:        []string{"Assertion failed:", "BO->getRHS()->isPRValue()"},
+		DisallowErrors: true,
+		TimeoutSec:     15,
+	}
+	lines := []string{"namespace a {", "void f() {", "for (int x : y)"}
+	cand := filepath.Join(tmp, "cand.cpp")
+	closed := closeUnclosedBraces(context.Background(), spec, lines, cand)
+	if countUnclosedBraces(closed) != 0 {
+		t.Fatalf("expected balanced braces, got %v", closed)
+	}
+	joined := strings.Join(closed, "\n")
+	if !strings.Contains(joined, ";\n}\n}") {
+		t.Fatalf("expected semicolon + 2 closing braces, got:\n%s", joined)
 	}
 }
 

@@ -2191,14 +2191,15 @@ func shQuote(s string) string {
 }
 
 type iceReduceSpec struct {
-	BadTool    string   `json:"bad_tool"`
-	BadArgs    []string `json:"bad_args"`
-	BadEnv     []string `json:"bad_env,omitempty"`
-	GoodTool   string   `json:"good_tool,omitempty"`
-	GoodArgs   []string `json:"good_args,omitempty"`
-	GoodEnv    []string `json:"good_env,omitempty"`
-	Needles    []string `json:"needles,omitempty"`
-	TimeoutSec int      `json:"timeout_sec"`
+	BadTool        string   `json:"bad_tool"`
+	BadArgs        []string `json:"bad_args"`
+	BadEnv         []string `json:"bad_env,omitempty"`
+	GoodTool       string   `json:"good_tool,omitempty"`
+	GoodArgs       []string `json:"good_args,omitempty"`
+	GoodEnv        []string `json:"good_env,omitempty"`
+	Needles        []string `json:"needles,omitempty"`
+	DisallowErrors bool     `json:"disallow_errors,omitempty"`
+	TimeoutSec     int      `json:"timeout_sec"`
 }
 
 type iceReduceResult struct {
@@ -2224,7 +2225,12 @@ var (
 	reICEUnreachable  = regexp.MustCompile(`(?m)UNREACHABLE executed at ([^\n:]+)`)
 	reICELLVMError    = regexp.MustCompile(`(?m)LLVM ERROR:\s*([^\n]+)`)
 	reICEBackendFatal = regexp.MustCompile(`(?m)fatal error: error in backend:\s*([^\n]+)`)
+	reICECompileError = regexp.MustCompile(`(?m):[0-9]+: (?:fatal )?error:`)
 )
+
+func hasCompileError(output string) bool {
+	return reICECompileError.MatchString(output)
+}
 
 func clipLine(s string, maxBytes int) string {
 	s = strings.TrimSpace(s)
@@ -2295,6 +2301,9 @@ func evalICEReduceCheck(ctx context.Context, spec iceReduceSpec, candPath string
 	badEnv := mergeEnv(os.Environ(), spec.BadEnv)
 	badOut := runCmd(ctx, badArgv, "", badEnv, to)
 	if badOut.Passed || badOut.ExitCode == 124 || !matchesICESig(badOut.Output, spec.Needles) {
+		return false
+	}
+	if spec.DisallowErrors && hasCompileError(badOut.Output) {
 		return false
 	}
 	if spec.GoodTool != "" {
@@ -2698,9 +2707,12 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 			Needles:    needles,
 			TimeoutSec: 15,
 		}
-		if !evalICEReduceCheck(ctx, spec, preSrcPath) {
+		badArgv := append([]string{spec.BadTool}, substICEInputArg(spec.BadArgs, preSrcPath)...)
+		badOut := runCmd(ctx, badArgv, "", mergeEnv(os.Environ(), spec.BadEnv), 15*time.Second)
+		if badOut.Passed || badOut.ExitCode == 124 || !matchesICESig(badOut.Output, spec.Needles) {
 			continue
 		}
+		spec.DisallowErrors = !hasCompileError(badOut.Output)
 		if o.GoodTC != nil {
 			gDrv := driverFor(o.GoodTC, cand.IsCXX)
 			goodArgv := append([]string{gDrv}, substICEInputArg(sc.goodArgs, preSrcPath)...)
@@ -2712,6 +2724,7 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 			}
 		}
 		chosenSpec, chosenDisplay, hasSrcSpec = spec, sc.displayCmd, true
+		fmt.Fprintf(os.Stderr, "[ice-reduce] selected frontend repro (%s, disallow_errors=%v)\n", chosenDisplay, chosenSpec.DisallowErrors)
 		break
 	}
 	if !hasSrcSpec {
@@ -2786,6 +2799,20 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 		if cInfo, cErr := os.Stat(candOut); cErr == nil {
 			fmt.Fprintf(os.Stderr, "[ice-reduce] cvise finished in %s: %d bytes (%d lines)\n",
 				time.Since(cviseStart).Round(time.Second), cInfo.Size(), countFileLines(candOut))
+		}
+	}
+
+	if fileNonEmpty(candOut) {
+		if raw, rErr := os.ReadFile(candOut); rErr == nil {
+			lines := strings.Split(strings.TrimRight(string(raw), "\n"), "\n")
+			if countUnclosedBraces(lines) > 0 {
+				polishCand := filepath.Join(scratchDir, "polish_cand"+ext)
+				closed := closeUnclosedBraces(ctx, chosenSpec, lines, polishCand)
+				_ = os.Remove(polishCand)
+				if len(closed) > len(lines) {
+					_ = writeLinesCandidate(candOut, closed)
+				}
+			}
 		}
 	}
 
@@ -2908,6 +2935,9 @@ func generateICECheckScript(spec iceReduceSpec, candName string) string {
 			fmt.Fprintf(&b, "grep -Fq -- %s \"$out\" || exit 1\n", shQuote(n))
 		}
 	}
+	if spec.DisallowErrors {
+		b.WriteString("if grep -Eq ':[0-9]+: (fatal )?error:' \"$out\"; then\n  exit 1\nfi\n")
+	}
 
 	if spec.GoodTool != "" {
 		writeExports(&b, spec.GoodEnv)
@@ -2923,6 +2953,87 @@ func generateICECheckScript(spec iceReduceSpec, candName string) string {
 	}
 	b.WriteString("exit 0\n")
 	return b.String()
+}
+
+func scanBraceLine(l string, depth int, inBlockComment bool) (int, bool) {
+	trimmed := strings.TrimSpace(l)
+	if !inBlockComment && strings.HasPrefix(trimmed, "#") {
+		return depth, false
+	}
+	for i := 0; i < len(l); i++ {
+		c := l[i]
+		if inBlockComment {
+			if c == '*' && i+1 < len(l) && l[i+1] == '/' {
+				inBlockComment = false
+				i++
+			}
+			continue
+		}
+		if c == '/' && i+1 < len(l) {
+			if l[i+1] == '/' {
+				break
+			}
+			if l[i+1] == '*' {
+				inBlockComment = true
+				i++
+				continue
+			}
+		}
+		if c == '"' || c == '\'' {
+			q := c
+			i++
+			for i < len(l) {
+				if l[i] == '\\' {
+					i += 2
+					continue
+				}
+				if l[i] == q {
+					break
+				}
+				i++
+			}
+			continue
+		}
+		if c == '{' {
+			depth++
+		} else if c == '}' && depth > 0 {
+			depth--
+		}
+	}
+	return depth, inBlockComment
+}
+
+func countUnclosedBraces(lines []string) int {
+	depth := 0
+	inBlockComment := false
+	for _, l := range lines {
+		depth, inBlockComment = scanBraceLine(l, depth, inBlockComment)
+	}
+	return depth
+}
+
+func closeUnclosedBraces(ctx context.Context, spec iceReduceSpec, lines []string, candPath string) []string {
+	depth := countUnclosedBraces(lines)
+	if depth <= 0 || ctx.Err() != nil {
+		return lines
+	}
+	makeClosed := func(withSemi bool) []string {
+		out := slices.Clone(lines)
+		if withSemi {
+			out = append(out, ";")
+		}
+		for range depth {
+			out = append(out, "}")
+		}
+		return out
+	}
+	for _, withSemi := range []bool{false, true} {
+		cand := makeClosed(withSemi)
+		if writeLinesCandidate(candPath, cand) == nil && evalICEReduceCheck(ctx, spec, candPath) {
+			return cand
+		}
+	}
+	return lines
 }
 
 func splitTopLevelBlocks(lines []string) [][]string {
@@ -2941,46 +3052,7 @@ func splitTopLevelBlocks(lines []string) [][]string {
 			}
 			continue
 		}
-		for i := 0; i < len(l); i++ {
-			c := l[i]
-			if inBlockComment {
-				if c == '*' && i+1 < len(l) && l[i+1] == '/' {
-					inBlockComment = false
-					i++
-				}
-				continue
-			}
-			if c == '/' && i+1 < len(l) {
-				if l[i+1] == '/' {
-					break
-				}
-				if l[i+1] == '*' {
-					inBlockComment = true
-					i++
-					continue
-				}
-			}
-			if c == '"' || c == '\'' {
-				q := c
-				i++
-				for i < len(l) {
-					if l[i] == '\\' {
-						i += 2
-						continue
-					}
-					if l[i] == q {
-						break
-					}
-					i++
-				}
-				continue
-			}
-			if c == '{' {
-				depth++
-			} else if c == '}' && depth > 0 {
-				depth--
-			}
-		}
+		depth, inBlockComment = scanBraceLine(l, depth, inBlockComment)
 		if !inBlockComment && depth == 0 && len(cur) > 0 {
 			if strings.HasSuffix(trimmed, ";") || strings.HasSuffix(trimmed, "}") {
 				blocks = append(blocks, cur)
@@ -3076,6 +3148,7 @@ func preTrimICESource(ctx context.Context, spec iceReduceSpec, srcPath, scratchD
 	if hi < len(lines) {
 		lines = slices.Clone(lines[:hi])
 	}
+	lines = closeUnclosedBraces(trimCtx, spec, lines, candPath)
 
 	// Phase 2: Strip preprocessor linemarkers and blank lines in 1 probe.
 	if trimCtx.Err() == nil {

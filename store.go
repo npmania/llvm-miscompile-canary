@@ -611,7 +611,7 @@ func mergeIncident(dir string, inc *incident) (*incident, error) {
 		if inc.HasReducedIR {
 			ex.HasReducedIR = true
 		}
-		if inlineReducedSource(ex.ReducedSource) == "" && inlineReducedSource(inc.ReducedSource) != "" {
+		if inlineReducedSource(inc.ReducedSource) != "" {
 			ex.ReducedSource = inc.ReducedSource
 			ex.ReducedSourceLang = inc.ReducedSourceLang
 			if inc.StandaloneReproCmd != "" {
