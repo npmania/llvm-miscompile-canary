@@ -601,6 +601,12 @@ func mergeIncident(dir string, inc *incident) (*incident, error) {
 		setIfEmpty(&ex.CulpritTU, inc.CulpritTU)
 		if inlineReducedIR(ex.ReducedIR) == "" && inlineReducedIR(inc.ReducedIR) != "" {
 			ex.ReducedIR = inc.ReducedIR
+			if inc.StandaloneReproCmd != "" {
+				ex.StandaloneReproCmd = inc.StandaloneReproCmd
+			}
+			if inc.BundleURL != "" {
+				ex.BundleURL = inc.BundleURL
+			}
 		}
 		if inc.HasReducedIR {
 			ex.HasReducedIR = true
@@ -608,6 +614,12 @@ func mergeIncident(dir string, inc *incident) (*incident, error) {
 		if inlineReducedSource(ex.ReducedSource) == "" && inlineReducedSource(inc.ReducedSource) != "" {
 			ex.ReducedSource = inc.ReducedSource
 			ex.ReducedSourceLang = inc.ReducedSourceLang
+			if inc.StandaloneReproCmd != "" {
+				ex.StandaloneReproCmd = inc.StandaloneReproCmd
+			}
+			if inc.BundleURL != "" {
+				ex.BundleURL = inc.BundleURL
+			}
 		}
 		if inc.HasReducedSource {
 			ex.HasReducedSource = true

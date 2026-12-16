@@ -21,6 +21,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -2482,6 +2484,7 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 	if len(needles) == 0 {
 		needles = extractICESignature(buildOutput)
 	}
+	fmt.Fprintf(os.Stderr, "[ice-reduce] isolated TU=%s needles=%v\n", res.CulpritTU, needles)
 
 	ext, drvName := ".c", "clang"
 	lang := "c"
@@ -2510,6 +2513,9 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 	}
 	res.PreSrcPath = preSrcPath
 	res.PreSrcName = preSrcName
+	if preBytes, err := os.ReadFile(preSrcPath); err == nil {
+		fmt.Fprintf(os.Stderr, "[ice-reduce] preprocessed %s (%d bytes, %d lines)\n", preSrcName, len(preBytes), bytes.Count(preBytes, []byte{'\n'}))
+	}
 
 	selfExe := ""
 	if o.Runner != nil && o.Runner.LMCBin != "" {
@@ -2714,7 +2720,21 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 	res.StandaloneReproCmd = chosenDisplay
 	res.ReducedSourceLang = lang
 
-	trimmedPath := preTrimICESource(ctx, chosenSpec, preSrcPath, scratchDir)
+	jobs := o.Jobs
+	if jobs <= 0 {
+		jobs = runtime.NumCPU()
+	}
+	jobs = max(1, min(jobs, 8))
+
+	trimStart := time.Now()
+	trimmedPath := preTrimICESource(ctx, chosenSpec, preSrcPath, scratchDir, jobs)
+	if preInfo, pErr := os.Stat(preSrcPath); pErr == nil {
+		if trimInfo, tErr := os.Stat(trimmedPath); tErr == nil {
+			preLines, trimLines := countFileLines(preSrcPath), countFileLines(trimmedPath)
+			fmt.Fprintf(os.Stderr, "[ice-reduce] preTrim: %d -> %d bytes (%d -> %d lines) in %s\n",
+				preInfo.Size(), trimInfo.Size(), preLines, trimLines, time.Since(trimStart).Round(time.Millisecond))
+		}
+	}
 
 	cviseBin := strings.TrimSpace(o.CViseBin)
 	if cviseBin == "" {
@@ -2722,7 +2742,7 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 			cviseBin = p
 		}
 	}
-	if cviseBin == "" || selfExe == "" {
+	if cviseBin == "" {
 		if trimmedPath != preSrcPath && fileNonEmpty(trimmedPath) && evalICEReduceCheck(ctx, chosenSpec, trimmedPath) {
 			if raw, rErr := os.ReadFile(trimmedPath); rErr == nil {
 				res.ReducedSourcePath = trimmedPath
@@ -2743,30 +2763,30 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 	if copyFile(trimmedPath, candOut, 0o644) != nil {
 		return res
 	}
-	specPath, _ := filepath.Abs(filepath.Join(scratchDir, "ice_src_spec.json"))
-	if writeJSONAtomic(specPath, chosenSpec) != nil {
-		return res
-	}
 	checkScript := filepath.Join(cviseDir, "check.sh")
-	scriptBody := fmt.Sprintf("#!/bin/sh\nexec %s reduce-ice-check -spec %s %s\n", shQuote(selfExe), shQuote(specPath), shQuote(reducedBase))
+	scriptBody := generateICECheckScript(chosenSpec, reducedBase)
 	if os.WriteFile(checkScript, []byte(scriptBody), 0o755) != nil {
 		return res
 	}
-
-	jobs := o.Jobs
-	if jobs <= 0 {
-		jobs = runtime.NumCPU()
-	}
-	jobs = max(1, min(jobs, 8))
+	absCheckScript, _ := filepath.Abs(checkScript)
 
 	if budget, ok := iceReductionBudget(ctx, o); ok {
+		fmt.Fprintf(os.Stderr, "[ice-reduce] running cvise (-n %d, budget %s)...\n", jobs, budget.Round(time.Second))
+		cviseStart := time.Now()
+		progW := &cviseProgressWriter{}
 		redCtx, cancel := context.WithTimeout(ctx, budget)
-		cmd := exec.CommandContext(redCtx, cviseBin, "-n", strconv.Itoa(jobs), "./check.sh", reducedBase)
+		cmd := exec.CommandContext(redCtx, cviseBin, "-n", strconv.Itoa(jobs), absCheckScript, reducedBase)
 		cmd.Dir = cviseDir
 		cmd.Env = mergeEnv(os.Environ(), []string{"TMPDIR=" + cviseTmp})
+		cmd.Stdout = progW
+		cmd.Stderr = progW
 		setCmdProcessGroup(cmd)
 		_ = cmd.Run()
 		cancel()
+		if cInfo, cErr := os.Stat(candOut); cErr == nil {
+			fmt.Fprintf(os.Stderr, "[ice-reduce] cvise finished in %s: %d bytes (%d lines)\n",
+				time.Since(cviseStart).Round(time.Second), cInfo.Size(), countFileLines(candOut))
+		}
 	}
 
 	if fileNonEmpty(candOut) && evalICEReduceCheck(ctx, chosenSpec, candOut) {
@@ -2784,27 +2804,240 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 	return res
 }
 
-func splitPreprocessorChunks(lines []string) [][]string {
-	var chunks [][]string
-	cur := make([]string, 0, 64)
-	for _, l := range lines {
-		if strings.HasPrefix(l, "# ") && len(cur) > 0 {
-			chunks = append(chunks, cur)
-			cur = make([]string, 0, 64)
+type cviseProgressWriter struct {
+	mu    sync.Mutex
+	buf   bytes.Buffer
+	lines int
+}
+
+func (w *cviseProgressWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.buf.Write(p)
+	for {
+		data := w.buf.Bytes()
+		nl := bytes.IndexByte(data, '\n')
+		if nl < 0 {
+			break
 		}
+		line := strings.TrimSpace(string(data[:nl]))
+		w.buf.Next(nl + 1)
+		if line == "" || w.lines >= 200 {
+			continue
+		}
+		if strings.Contains(line, "===") || strings.Contains(line, "bytes)") ||
+			strings.Contains(line, "Runtime:") || strings.Contains(line, "CRITICAL") ||
+			strings.Contains(line, "ERROR") {
+			w.lines++
+			fmt.Fprintf(os.Stderr, "[cvise] %s\n", line)
+		}
+	}
+	return len(p), nil
+}
+
+func countFileLines(path string) int {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	return bytes.Count(b, []byte{'\n'})
+}
+
+func isShellIdent(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') {
+			return false
+		}
+		if i == 0 && c >= '0' && c <= '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func generateICECheckScript(spec iceReduceSpec, candName string) string {
+	const candPlaceholder = "__ICE_CAND_PLACEHOLDER__"
+	const icePattern = "PLEASE submit a bug report|unable to execute command: Aborted|unable to execute command: Segmentation fault|unable to execute command: Bus error|clang frontend command failed with exit code|LLVM ERROR:|fatal error: error in backend:|UNREACHABLE executed at "
+	formatArgs := func(raw []string) string {
+		args := substICEInputArg(raw, candPlaceholder)
+		parts := make([]string, 0, len(args))
+		for _, a := range args {
+			if a == candPlaceholder {
+				parts = append(parts, `"$cand"`)
+			} else {
+				parts = append(parts, shQuote(a))
+			}
+		}
+		return strings.Join(parts, " ")
+	}
+	writeExports := func(b *strings.Builder, env []string) {
+		for _, kv := range env {
+			if k, v, ok := strings.Cut(kv, "="); ok && isShellIdent(k) {
+				fmt.Fprintf(b, "export %s=%s\n", k, shQuote(v))
+			}
+		}
+	}
+	to := max(spec.TimeoutSec, 15)
+
+	var b strings.Builder
+	b.WriteString("#!/bin/sh\nset -u\n")
+	fmt.Fprintf(&b, "cand=\"${1:-%s}\"\n", candName)
+	b.WriteString("out=\"$(mktemp \"${TMPDIR:-/tmp}/icechk.XXXXXX\")\"\n")
+	b.WriteString("trap 'rm -f \"$out\"' EXIT HUP INT TERM\n")
+	b.WriteString("TIMEOUT_BIN=\"\"\n")
+	b.WriteString("if command -v timeout >/dev/null 2>&1; then\n")
+	b.WriteString("  TIMEOUT_BIN=\"timeout\"\n")
+	b.WriteString("fi\n")
+
+	writeExports(&b, spec.BadEnv)
+	badCmd := shQuote(spec.BadTool) + " " + formatArgs(spec.BadArgs)
+	b.WriteString("rc=0\n")
+	b.WriteString("if [ -n \"$TIMEOUT_BIN\" ]; then\n")
+	fmt.Fprintf(&b, "  \"$TIMEOUT_BIN\" %d %s >\"$out\" 2>&1 || rc=$?\n", to, badCmd)
+	b.WriteString("else\n")
+	fmt.Fprintf(&b, "  %s >\"$out\" 2>&1 || rc=$?\n", badCmd)
+	b.WriteString("fi\n")
+	b.WriteString("if [ \"$rc\" -eq 0 ] || [ \"$rc\" -eq 124 ]; then\n  exit 1\nfi\n")
+	fmt.Fprintf(&b, "grep -Eq %s \"$out\" || exit 1\n", shQuote(icePattern))
+	for _, n := range spec.Needles {
+		if n != "" {
+			fmt.Fprintf(&b, "grep -Fq -- %s \"$out\" || exit 1\n", shQuote(n))
+		}
+	}
+
+	if spec.GoodTool != "" {
+		writeExports(&b, spec.GoodEnv)
+		goodCmd := shQuote(spec.GoodTool) + " " + formatArgs(spec.GoodArgs)
+		b.WriteString("grc=0\n")
+		b.WriteString("if [ -n \"$TIMEOUT_BIN\" ]; then\n")
+		fmt.Fprintf(&b, "  \"$TIMEOUT_BIN\" %d %s >\"$out\" 2>&1 || grc=$?\n", to, goodCmd)
+		b.WriteString("else\n")
+		fmt.Fprintf(&b, "  %s >\"$out\" 2>&1 || grc=$?\n", goodCmd)
+		b.WriteString("fi\n")
+		b.WriteString("if [ \"$grc\" -ne 0 ]; then\n  exit 1\nfi\n")
+		fmt.Fprintf(&b, "if grep -Eq %s \"$out\"; then\n  exit 1\nfi\n", shQuote(icePattern))
+	}
+	b.WriteString("exit 0\n")
+	return b.String()
+}
+
+func splitTopLevelBlocks(lines []string) [][]string {
+	var blocks [][]string
+	cur := make([]string, 0, 32)
+	depth := 0
+	inBlockComment := false
+
+	for _, l := range lines {
 		cur = append(cur, l)
+		trimmed := strings.TrimSpace(l)
+		if !inBlockComment && strings.HasPrefix(trimmed, "#") {
+			if depth == 0 && len(cur) > 0 {
+				blocks = append(blocks, cur)
+				cur = make([]string, 0, 32)
+			}
+			continue
+		}
+		for i := 0; i < len(l); i++ {
+			c := l[i]
+			if inBlockComment {
+				if c == '*' && i+1 < len(l) && l[i+1] == '/' {
+					inBlockComment = false
+					i++
+				}
+				continue
+			}
+			if c == '/' && i+1 < len(l) {
+				if l[i+1] == '/' {
+					break
+				}
+				if l[i+1] == '*' {
+					inBlockComment = true
+					i++
+					continue
+				}
+			}
+			if c == '"' || c == '\'' {
+				q := c
+				i++
+				for i < len(l) {
+					if l[i] == '\\' {
+						i += 2
+						continue
+					}
+					if l[i] == q {
+						break
+					}
+					i++
+				}
+				continue
+			}
+			if c == '{' {
+				depth++
+			} else if c == '}' && depth > 0 {
+				depth--
+			}
+		}
+		if !inBlockComment && depth == 0 && len(cur) > 0 {
+			if strings.HasSuffix(trimmed, ";") || strings.HasSuffix(trimmed, "}") {
+				blocks = append(blocks, cur)
+				cur = make([]string, 0, 32)
+			}
+		}
 	}
 	if len(cur) > 0 {
-		chunks = append(chunks, cur)
+		blocks = append(blocks, cur)
 	}
-	return chunks
+	const maxBlocks = 256
+	if len(blocks) <= maxBlocks {
+		return blocks
+	}
+	// Keep the last block (crash site) unmerged and coalesce earlier blocks to <= maxBlocks.
+	last := blocks[len(blocks)-1]
+	head := blocks[:len(blocks)-1]
+	targetHead := maxBlocks - 1
+	totalHeadLines := 0
+	for _, b := range head {
+		totalHeadLines += len(b)
+	}
+	targetLinesPerBlock := max(1, totalHeadLines/targetHead)
+	merged := make([][]string, 0, maxBlocks)
+	var acc []string
+	for idx, b := range head {
+		acc = append(acc, b...)
+		remBlocks := len(head) - idx - 1
+		remSlots := targetHead - len(merged) - 1
+		if len(acc) >= targetLinesPerBlock || remBlocks <= remSlots {
+			merged = append(merged, acc)
+			acc = nil
+		}
+	}
+	if len(acc) > 0 {
+		merged = append(merged, acc)
+	}
+	merged = append(merged, last)
+	return merged
 }
 
 func writeLinesCandidate(path string, lines []string) error {
 	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 
-func preTrimICESource(ctx context.Context, spec iceReduceSpec, srcPath, scratchDir string) string {
+func flattenBlocks(blocks [][]string, skip func(idx int) bool) []string {
+	var out []string
+	for i, b := range blocks {
+		if skip != nil && skip(i) {
+			continue
+		}
+		out = append(out, b...)
+	}
+	return out
+}
+
+func preTrimICESource(ctx context.Context, spec iceReduceSpec, srcPath, scratchDir string, jobs int) string {
 	raw, err := os.ReadFile(srcPath)
 	if err != nil {
 		return srcPath
@@ -2814,12 +3047,18 @@ func preTrimICESource(ctx context.Context, spec iceReduceSpec, srcPath, scratchD
 	if origLines <= 200 {
 		return srcPath
 	}
-	trimCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	trimCtx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
 
+	jobs = max(1, min(jobs, 8))
 	ext := filepath.Ext(srcPath)
-	candPath := filepath.Join(scratchDir, "trim_cand"+ext)
-	defer os.Remove(candPath)
+	candPaths := make([]string, jobs)
+	for w := range jobs {
+		p := filepath.Join(scratchDir, fmt.Sprintf("trim_cand_%d%s", w, ext))
+		candPaths[w] = p
+		defer os.Remove(p)
+	}
+	candPath := candPaths[0]
 
 	// Phase 1: Binary-search prefix truncation (drops trailing unparsed declarations/headers).
 	lo, hi := 1, len(lines)
@@ -2838,58 +3077,142 @@ func preTrimICESource(ctx context.Context, spec iceReduceSpec, srcPath, scratchD
 		lines = slices.Clone(lines[:hi])
 	}
 
-	// Phase 2: Delta-debug # <line> "<file>" preprocessor chunks (capped at 48 probes).
-	chunks := splitPreprocessorChunks(lines)
-	if len(chunks) >= 4 && trimCtx.Err() == nil {
-		probes := 0
-		const maxChunkProbes = 48
-		testChunks := func(cs [][]string) bool {
-			if probes >= maxChunkProbes || trimCtx.Err() != nil {
-				return false
+	// Phase 2: Strip preprocessor linemarkers and blank lines in 1 probe.
+	if trimCtx.Err() == nil {
+		stripped := make([]string, 0, len(lines))
+		for _, l := range lines {
+			t := strings.TrimSpace(l)
+			if t == "" || strings.HasPrefix(t, "# ") || strings.HasPrefix(t, "#line ") {
+				continue
 			}
-			probes++
-			var flat []string
-			for _, c := range cs {
-				flat = append(flat, c...)
-			}
-			if len(flat) == 0 || writeLinesCandidate(candPath, flat) != nil {
-				return false
-			}
-			return evalICEReduceCheck(trimCtx, spec, candPath)
+			stripped = append(stripped, l)
 		}
+		if len(stripped) > 0 && len(stripped) < len(lines) {
+			if writeLinesCandidate(candPath, stripped) == nil && evalICEReduceCheck(trimCtx, spec, candPath) {
+				lines = stripped
+			}
+		}
+	}
+
+	// Phase 3: Parallel top-level { ... } block ddmin.
+	blocks := splitTopLevelBlocks(lines)
+	if len(blocks) >= 4 && trimCtx.Err() == nil {
+		var probes atomic.Int32
+		const maxBlockProbes = 280
 		n := 2
-		for len(chunks) >= 2 && probes < maxChunkProbes && trimCtx.Err() == nil {
-			chunkSize := max(1, len(chunks)/n)
-			reduced := false
-			for start := 0; start < len(chunks) && probes < maxChunkProbes && trimCtx.Err() == nil; {
-				end := min(len(chunks), start+chunkSize)
-				if start == 0 && end == len(chunks) {
-					break
+		for len(blocks) >= 2 && probes.Load() < maxBlockProbes && trimCtx.Err() == nil {
+			chunkSize := max(1, len(blocks)/n)
+			type sliceRange struct{ start, end int }
+			var sliceList []sliceRange
+			for start := 0; start < len(blocks); start += chunkSize {
+				end := min(len(blocks), start+chunkSize)
+				if start == 0 && end == len(blocks) {
+					continue
 				}
-				candChunks := make([][]string, 0, len(chunks)-(end-start))
-				candChunks = append(candChunks, chunks[:start]...)
-				candChunks = append(candChunks, chunks[end:]...)
-				if testChunks(candChunks) {
-					chunks = candChunks
-					reduced = true
-				} else {
-					start = end
+				sliceList = append(sliceList, sliceRange{start, end})
+			}
+			if len(sliceList) == 0 {
+				break
+			}
+			removable := make([]bool, len(sliceList))
+			var nextIdx atomic.Int32
+			var wg sync.WaitGroup
+			workers := min(jobs, len(sliceList))
+			for w := range workers {
+				wg.Add(1)
+				go func(workerID int) {
+					defer wg.Done()
+					cPath := candPaths[workerID]
+					for {
+						idx := int(nextIdx.Add(1) - 1)
+						if idx >= len(sliceList) || trimCtx.Err() != nil {
+							return
+						}
+						if probes.Add(1) > maxBlockProbes {
+							return
+						}
+						sr := sliceList[idx]
+						flat := flattenBlocks(blocks, func(bIdx int) bool {
+							return bIdx >= sr.start && bIdx < sr.end
+						})
+						if len(flat) == 0 || writeLinesCandidate(cPath, flat) != nil {
+							continue
+						}
+						if evalICEReduceCheck(trimCtx, spec, cPath) {
+							removable[idx] = true
+						}
+					}
+				}(w)
+			}
+			wg.Wait()
+
+			var remSlices []sliceRange
+			for idx, ok := range removable {
+				if ok {
+					remSlices = append(remSlices, sliceList[idx])
 				}
 			}
-			if !reduced {
-				if n >= len(chunks) {
+			if len(remSlices) == 0 {
+				if n >= len(blocks) {
 					break
 				}
-				n = min(len(chunks), n*2)
-			} else if n > len(chunks) {
-				n = max(2, len(chunks))
+				n = min(len(blocks), n*2)
+				continue
+			}
+
+			applyDrop := func(drops []sliceRange) bool {
+				if len(drops) == 0 || probes.Load() >= maxBlockProbes || trimCtx.Err() != nil {
+					return false
+				}
+				probes.Add(1)
+				isDropped := func(bIdx int) bool {
+					for _, d := range drops {
+						if bIdx >= d.start && bIdx < d.end {
+							return true
+						}
+					}
+					return false
+				}
+				flat := flattenBlocks(blocks, isDropped)
+				if len(flat) == 0 || writeLinesCandidate(candPath, flat) != nil {
+					return false
+				}
+				if !evalICEReduceCheck(trimCtx, spec, candPath) {
+					return false
+				}
+				kept := make([][]string, 0, len(blocks))
+				for i, b := range blocks {
+					if !isDropped(i) {
+						kept = append(kept, b)
+					}
+				}
+				blocks = kept
+				return true
+			}
+
+			applied := false
+			if len(remSlices) > 1 {
+				applied = applyDrop(remSlices)
+				if !applied && len(remSlices) >= 4 {
+					applied = applyDrop(remSlices[:len(remSlices)/2])
+				}
+			}
+			if !applied {
+				// Single slice already verified removable above.
+				sr := remSlices[0]
+				kept := make([][]string, 0, len(blocks)-(sr.end-sr.start))
+				for i, b := range blocks {
+					if i < sr.start || i >= sr.end {
+						kept = append(kept, b)
+					}
+				}
+				blocks = kept
+			}
+			if n > len(blocks) {
+				n = max(2, len(blocks))
 			}
 		}
-		var flat []string
-		for _, c := range chunks {
-			flat = append(flat, c...)
-		}
-		if len(flat) > 0 && len(flat) < len(lines) {
+		if flat := flattenBlocks(blocks, nil); len(flat) > 0 && len(flat) < len(lines) {
 			lines = flat
 		}
 	}

@@ -3546,9 +3546,11 @@ fi
 	var b strings.Builder
 	for h := 1; h <= 4; h++ {
 		fmt.Fprintf(&b, "# 1 \"unused_%d.h\"\n", h)
+		fmt.Fprintf(&b, "namespace unused_ns_%d {\n", h)
 		for i := 0; i < 60; i++ {
-			fmt.Fprintf(&b, "int unused_%d_%d = %d;\n", h, i, i)
+			fmt.Fprintf(&b, "  int unused_%d_%d = %d;\n", h, i, i)
 		}
+		b.WriteString("}\n")
 	}
 	b.WriteString("# 1 \"crash.h\"\n")
 	for i := 0; i < 20; i++ {
@@ -3570,7 +3572,7 @@ fi
 		Needles:    []string{"LLVM ERROR:", "boom"},
 		TimeoutSec: 15,
 	}
-	trimmed := preTrimICESource(context.Background(), spec, srcPath, tmp)
+	trimmed := preTrimICESource(context.Background(), spec, srcPath, tmp, 2)
 	if trimmed == srcPath {
 		t.Fatalf("expected preTrimICESource to shrink file")
 	}
@@ -3582,11 +3584,112 @@ fi
 	if !strings.Contains(got, "BAD_TRIGGER") {
 		t.Fatalf("trimmed file lost trigger:\n%s", got)
 	}
-	if strings.Contains(got, "trailing_") || strings.Contains(got, "unused_1_") || strings.Contains(got, "unused_4_") {
-		t.Fatalf("trimmed file retained unrelated headers/trailing lines:\n%s", got)
+	if strings.Contains(got, "trailing_") || strings.Contains(got, "unused_ns_1") || strings.Contains(got, "unused_ns_4") || strings.Contains(got, "# 1 ") {
+		t.Fatalf("trimmed file retained unrelated namespaces/linemarkers/trailing lines:\n%s", got)
 	}
 	if !evalICEReduceCheck(context.Background(), spec, trimmed) {
 		t.Fatalf("trimmed file failed evalICEReduceCheck")
+	}
+}
+
+func TestGenerateICECheckScript(t *testing.T) {
+	t.Parallel()
+	tmp := t.TempDir()
+	badTool := filepath.Join(tmp, "bad-clang")
+	goodTool := filepath.Join(tmp, "good-clang")
+	writeTool := func(path, body string) {
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeTool(badTool, `#!/bin/sh
+set -eu
+src=""
+for a in "$@"; do
+  case "$a" in
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+case "$(cat "$src")" in
+  *MATCH*)
+    echo "Assertion failed: (BO->getRHS()->isPRValue())" >&2
+    echo "PLEASE submit a bug report" >&2
+    exit 134 ;;
+  *OTHER_ICE*)
+    echo "LLVM ERROR: unrelated" >&2
+    echo "PLEASE submit a bug report" >&2
+    exit 1 ;;
+  *SYNTAX_ERR*)
+    echo "error: expected ';'" >&2
+    exit 1 ;;
+esac
+exit 0
+`)
+	writeTool(goodTool, `#!/bin/sh
+set -eu
+src=""
+for a in "$@"; do
+  case "$a" in
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+case "$(cat "$src")" in
+  *GOOD_FAIL*) exit 1 ;;
+esac
+exit 0
+`)
+
+	runCheck := func(scriptPath, candName string) bool {
+		cmd := exec.Command(scriptPath, candName)
+		cmd.Dir = tmp
+		return cmd.Run() == nil
+	}
+
+	preSpec := iceReduceSpec{
+		BadTool:    badTool,
+		BadArgs:    []string{"-fsyntax-only", "{{INPUT}}"},
+		Needles:    []string{"Assertion failed:", "BO->getRHS()->isPRValue()"},
+		TimeoutSec: 15,
+	}
+	preScript := filepath.Join(tmp, "check_pre.sh")
+	writeTool(preScript, generateICECheckScript(preSpec, "cand.cpp"))
+
+	for _, tc := range []struct {
+		name string
+		body string
+		want bool
+	}{
+		{"match", "int MATCH = 1;\n", true},
+		{"other_ice", "int OTHER_ICE = 1;\n", false},
+		{"syntax_err", "int SYNTAX_ERR = 1;\n", false},
+		{"clean_pass", "int OK = 1;\n", false},
+	} {
+		cand := filepath.Join(tmp, tc.name+".cpp")
+		if err := os.WriteFile(cand, []byte(tc.body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := runCheck(preScript, tc.name+".cpp"); got != tc.want {
+			t.Fatalf("preSpec %s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+
+	regSpec := preSpec
+	regSpec.GoodTool = goodTool
+	regSpec.GoodArgs = []string{"-fsyntax-only", "{{INPUT}}"}
+	regScript := filepath.Join(tmp, "check_reg.sh")
+	writeTool(regScript, generateICECheckScript(regSpec, "cand.cpp"))
+
+	candGoodFail := filepath.Join(tmp, "reg_good_fail.cpp")
+	if err := os.WriteFile(candGoodFail, []byte("int MATCH = 1;\nint GOOD_FAIL = 1;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if runCheck(regScript, "reg_good_fail.cpp") {
+		t.Fatalf("regSpec accepted input where GoodTool failed")
+	}
+	if !runCheck(regScript, "match.cpp") {
+		t.Fatalf("regSpec rejected valid regression match")
 	}
 }
 
