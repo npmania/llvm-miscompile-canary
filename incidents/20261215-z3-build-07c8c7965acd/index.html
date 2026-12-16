@@ -39,7 +39,9 @@
       </tbody>
     </table>
     <h2>Reduced Reproducer</h2>
-    <p>Reduced reproducer exceeds inline limit; see <a href="https://github.com/npmania/llvm-miscompile-canary/releases/download/reproducers/reproducer-z3-linux-x86-64-distro-o2-07c8c796.tar.zst">reproducer.tar.zst</a>.</p>
+    <p class="cmd"><code>clang&#43;&#43; -std=gnu&#43;&#43;20 -fsyntax-only reduced.cpp</code></p>
+    <pre><code>template &lt;typename Elem&gt; void subst_in_trailed() {
+  Elem member int &amp;ts = subst_in_trailed_vec.*member;                     for (expr : ts</code></pre>
     <h2>Build Error</h2>
     <pre><code>[compiler ICE] Assertion failed: (BO-&gt;getRHS()-&gt;isPRValue()), function skipRValueSubobjectAdjustments, file Expr.cpp, line 119.
 PLEASE submit a bug report to  and include the crash backtrace and dumped files.
