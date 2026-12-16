@@ -3525,3 +3525,213 @@ printf 'define void @f() {\n  ; IR_TRIGGER\n  ret void\n}\n' > "$out"
 		t.Fatalf("IR ICE bundle missing non-empty reduced.ll")
 	}
 }
+
+func TestPreTrimICESource(t *testing.T) {
+	t.Parallel()
+	tmp := t.TempDir()
+	fakeClang := filepath.Join(tmp, "clang++")
+	err := os.WriteFile(fakeClang, []byte(`#!/bin/sh
+set -eu
+src="$1"
+if grep -q "BAD_TRIGGER" "$src"; then
+  echo "LLVM ERROR: boom" >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 1
+fi
+`), 0o755)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var b strings.Builder
+	for h := 1; h <= 4; h++ {
+		fmt.Fprintf(&b, "# 1 \"unused_%d.h\"\n", h)
+		for i := 0; i < 60; i++ {
+			fmt.Fprintf(&b, "int unused_%d_%d = %d;\n", h, i, i)
+		}
+	}
+	b.WriteString("# 1 \"crash.h\"\n")
+	for i := 0; i < 20; i++ {
+		fmt.Fprintf(&b, "int crash_pad_%d = %d;\n", i, i)
+	}
+	b.WriteString("int BAD_TRIGGER = 1;\n")
+	b.WriteString("# 1 \"trailing.h\"\n")
+	for i := 0; i < 200; i++ {
+		fmt.Fprintf(&b, "int trailing_%d = %d;\n", i, i)
+	}
+
+	srcPath := filepath.Join(tmp, "standalone_tu.cpp")
+	if err := os.WriteFile(srcPath, []byte(b.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	spec := iceReduceSpec{
+		BadTool:    fakeClang,
+		BadArgs:    []string{"{{INPUT}}"},
+		Needles:    []string{"LLVM ERROR:", "boom"},
+		TimeoutSec: 15,
+	}
+	trimmed := preTrimICESource(context.Background(), spec, srcPath, tmp)
+	if trimmed == srcPath {
+		t.Fatalf("expected preTrimICESource to shrink file")
+	}
+	raw, err := os.ReadFile(trimmed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(raw)
+	if !strings.Contains(got, "BAD_TRIGGER") {
+		t.Fatalf("trimmed file lost trigger:\n%s", got)
+	}
+	if strings.Contains(got, "trailing_") || strings.Contains(got, "unused_1_") || strings.Contains(got, "unused_4_") {
+		t.Fatalf("trimmed file retained unrelated headers/trailing lines:\n%s", got)
+	}
+	if !evalICEReduceCheck(context.Background(), spec, trimmed) {
+		t.Fatalf("trimmed file failed evalICEReduceCheck")
+	}
+}
+
+func TestTriageIRICESinglePassIsolation(t *testing.T) {
+	t.Parallel()
+	spec, _ := hostToolchainOrSkip(t)
+	selfExe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	tcBin := filepath.Join(tmp, "tc", "bin")
+	if err := os.MkdirAll(tcBin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeExec := func(path, body string) {
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fakeClang := `#!/bin/sh
+set -eu
+out=""
+src=""
+is_pre=0
+is_ir=0
+skip=0
+for a in "$@"; do
+  if [ "$skip" -eq 1 ]; then skip=0; continue; fi
+  if [ "$skip" -eq 2 ]; then out="$a"; skip=0; continue; fi
+  case "$a" in
+    -o) skip=2 ;;
+    -isysroot|-Xclang|-mllvm|-arch|-target|-x) skip=1 ;;
+    -E) is_pre=1 ;;
+    -emit-llvm) is_ir=1 ;;
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+if [ "$is_pre" -eq 1 ]; then
+  cat "$src" > "$out"
+  exit 0
+fi
+if [ "$is_ir" -eq 1 ]; then
+  printf 'define void @f() {\n  ; PREOPT_ONLY\n  ret void\n}\n' > "$out"
+  exit 0
+fi
+echo "LLVM ERROR: Cannot select: bar" >&2
+echo "PLEASE submit a bug report" >&2
+exit 1
+`
+	fakeOpt := `#!/bin/sh
+set -eu
+bisect=""
+passes=""
+out=""
+src=""
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "-o" ]; then out="$a"; prev=""; continue; fi
+  case "$a" in
+    -o) prev="-o" ;;
+    -opt-bisect-limit=*) bisect="${a#-opt-bisect-limit=}" ;;
+    -passes=*) passes="${a#-passes=}" ;;
+    -*) ;;
+    *) src="$a" ;;
+  esac
+done
+if [ "$bisect" = "-1" ]; then
+  echo "BISECT: running pass (1) sroa on function (f)" >&2
+  echo "BISECT: running pass (2) instcombine on function (f)" >&2
+  echo "LLVM ERROR: Cannot select: bar" >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 1
+fi
+if [ "$bisect" = "1" ]; then
+  printf 'define void @f() {\n  ; PREPASS_NOISE\n  ; PREPASS_TRIGGER\n  ret void\n}\n' > "$out"
+  exit 0
+fi
+if [ "$passes" = "instcombine" ]; then
+  if grep -q "PREPASS_TRIGGER" "$src"; then
+    echo "LLVM ERROR: Cannot select: bar" >&2
+    echo "PLEASE submit a bug report" >&2
+    exit 1
+  fi
+  exit 0
+fi
+if grep -q "PREOPT_ONLY" "$src"; then
+  echo "LLVM ERROR: Cannot select: bar" >&2
+  echo "PLEASE submit a bug report" >&2
+  exit 1
+fi
+`
+	fakeLLVMReduce := `#!/bin/sh
+set -eu
+test_bin=""
+out=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --test=*) test_bin="${1#--test=}" ;;
+    -o) shift; out="$1" ;;
+  esac
+  shift
+done
+printf 'define void @f() {\n  ; PREPASS_TRIGGER\n  ret void\n}\n' > "$out"
+"$test_bin" "$out"
+`
+	writeExec(filepath.Join(tcBin, "clang"), fakeClang)
+	writeExec(filepath.Join(tcBin, "clang++"), fakeClang)
+	writeExec(filepath.Join(tcBin, "opt"), fakeOpt)
+	writeExec(filepath.Join(tcBin, "llvm-reduce"), fakeLLVMReduce)
+
+	badTC, err := resolveToolchain(spec.ID, tcBin, "", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := makeSingleFileRecipe(t, tmp, "pass-ice", "passbug.cpp", "void f() {}\n")
+	if err := os.WriteFile(filepath.Join(rec.Dir, "build.sh"), []byte("#!/bin/sh\nset -eu\n\"$CXX\" -c \"$SRC_DIR/passbug.cpp\" -o \"$BUILD_DIR/passbug.o\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	res, err := triage(context.Background(), triageOpts{
+		Runner:        &runner{LMCBin: selfExe, CacheDir: filepath.Join(tmp, "cache"), Jobs: 1},
+		Recipe:        rec,
+		Spec:          spec,
+		Profile:       profDistroO2,
+		BadTC:         badTC,
+		BadSHA:        "07c8c7965acd6552b20a8aada3831cd06ddee34a",
+		WorkDir:       filepath.Join(tmp, "work"),
+		BundleDir:     filepath.Join(tmp, "dist"),
+		ReduceTimeout: 2 * time.Minute,
+	})
+	if err != nil {
+		t.Fatalf("triage: %v", err)
+	}
+	if res.Dropped || !res.BuildFailed || !res.IsICE || res.Incident == nil {
+		t.Fatalf("unexpected triage result: %+v", res)
+	}
+	inc := res.Incident
+	if inc.CulpritPass != "instcombine" {
+		t.Fatalf("CulpritPass = %q, want instcombine", inc.CulpritPass)
+	}
+	if inc.StandaloneReproCmd != "opt -passes=instcombine -disable-output reduced.ll" {
+		t.Fatalf("StandaloneReproCmd = %q", inc.StandaloneReproCmd)
+	}
+	if !inc.HasReducedIR || !strings.Contains(inc.ReducedIR, "PREPASS_TRIGGER") || strings.Contains(inc.ReducedIR, "PREPASS_NOISE") {
+		t.Fatalf("unexpected reduced IR: has=%v ir=%q", inc.HasReducedIR, inc.ReducedIR)
+	}
+}

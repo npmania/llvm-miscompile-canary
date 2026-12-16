@@ -1939,6 +1939,8 @@ func generateReproScript(inc *incident) string {
 			b.WriteString("if [ -s reduced.ll ]; then\n")
 			cmd := strings.TrimSpace(inc.StandaloneReproCmd)
 			switch {
+			case strings.HasPrefix(cmd, "opt -passes=") && isValidOptPassName(inc.CulpritPass):
+				fmt.Fprintf(&b, "  \"$OPT\" -passes=%s -disable-output reduced.ll\n", sanitizeText(strings.TrimSpace(inc.CulpritPass)))
 			case strings.HasPrefix(cmd, "opt "):
 				fmt.Fprintf(&b, "  \"$OPT\" %s -disable-output reduced.ll\n", lvl)
 			case strings.HasPrefix(cmd, "llc "):
@@ -2382,7 +2384,11 @@ func iceOptLevel(prof string) string {
 func iceReductionBudget(ctx context.Context, o triageOpts) (time.Duration, bool) {
 	timeout := o.ReduceTimeout
 	if timeout <= 0 {
-		timeout = 20 * time.Minute
+		if o.GoodTC == nil {
+			timeout = 45 * time.Minute
+		} else {
+			timeout = 20 * time.Minute
+		}
 	}
 	dl, ok := ctx.Deadline()
 	if !ok {
@@ -2573,6 +2579,28 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 			}
 			res.IsCodeGenPass = p.isCodeGen
 			res.StandaloneReproCmd = p.displayCmd
+			irInput := preoptIR
+			if p.tool == o.BadTC.Opt {
+				bisectArgs := []string{lvl, "-opt-bisect-limit=-1", "-disable-output", preoptIR}
+				bisectOut := runCmd(ctx, append([]string{o.BadTC.Opt}, bisectArgs...), "", mergeEnv(os.Environ(), []string{"TMPDIR=" + probeTmp}), 30*time.Second)
+				if entries := parseBisectOutput(bisectOut.Output); len(entries) > 0 {
+					last := entries[len(entries)-1]
+					if last.Index > 0 && isValidOptPassName(last.PassName) {
+						prepassIR := filepath.Join(scratchDir, "prepass.ll")
+						preArgs := []string{lvl, fmt.Sprintf("-opt-bisect-limit=%d", last.Index-1), "-S", preoptIR, "-o", prepassIR}
+						if preRun := runCmd(ctx, append([]string{o.BadTC.Opt}, preArgs...), "", mergeEnv(os.Environ(), []string{"TMPDIR=" + probeTmp}), 30*time.Second); preRun.Passed && fileNonEmpty(prepassIR) {
+							passSpec := spec
+							passSpec.BadArgs = []string{"-passes=" + last.PassName, "-disable-output", "{{INPUT}}"}
+							if evalICEReduceCheck(ctx, passSpec, prepassIR) {
+								spec = passSpec
+								irInput = prepassIR
+								res.CulpritPass = last.PassName
+								res.StandaloneReproCmd = "opt -passes=" + last.PassName + " -disable-output reduced.ll"
+							}
+						}
+					}
+				}
+			}
 			outIR := filepath.Join(scratchDir, "reduced.ll")
 			if o.BadTC.LLVMReduce != "" && fileExists(o.BadTC.LLVMReduce) && selfExe != "" {
 				specPath := filepath.Join(scratchDir, "ice_ir_spec.json")
@@ -2582,7 +2610,7 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 					if budget, ok := iceReductionBudget(ctx, o); ok {
 						redCtx, cancel := context.WithTimeout(ctx, budget)
 						cmd := exec.CommandContext(redCtx, o.BadTC.LLVMReduce, "-j", "1",
-							"--test="+scriptPath, "-o", outIR, preoptIR)
+							"--test="+scriptPath, "-o", outIR, irInput)
 						cmd.Dir = scratchDir
 						setCmdProcessGroup(cmd)
 						_ = cmd.Run()
@@ -2597,8 +2625,8 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 				}
 				res.HasReducedIR = true
 			} else {
-				res.ReducedIRPath = preoptIR
-				if raw, rErr := os.ReadFile(preoptIR); rErr == nil {
+				res.ReducedIRPath = irInput
+				if raw, rErr := os.ReadFile(irInput); rErr == nil {
 					res.ReducedIR = inlineReducedIR(string(raw))
 				}
 				res.HasReducedIR = true
@@ -2641,11 +2669,11 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 		minArgs = append(minArgs, stdFlag)
 		minDisp = append(minDisp, stdFlag)
 	}
-	minArgs = append(minArgs, "-fsyntax-only", "{{INPUT}}")
+	minArgs = append(minArgs, "-fsyntax-only", "-w", "{{INPUT}}")
 	minDisp = append(minDisp, "-fsyntax-only", reducedBase)
 	srcCands = append(srcCands, buildSrcCand(minArgs, drvName+" "+joinFlags(minDisp)))
 
-	portSyntaxArgs := append(slices.Clone(baseFlags), "-Wno-error", "-fsyntax-only", "{{INPUT}}")
+	portSyntaxArgs := append(slices.Clone(baseFlags), "-w", "-fsyntax-only", "{{INPUT}}")
 	portDispArgs := append(slices.Clone(baseFlags), "-fsyntax-only", reducedBase)
 	srcCands = append(srcCands, buildSrcCand(portSyntaxArgs, drvName+" "+joinFlags(portDispArgs)))
 
@@ -2686,6 +2714,8 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 	res.StandaloneReproCmd = chosenDisplay
 	res.ReducedSourceLang = lang
 
+	trimmedPath := preTrimICESource(ctx, chosenSpec, preSrcPath, scratchDir)
+
 	cviseBin := strings.TrimSpace(o.CViseBin)
 	if cviseBin == "" {
 		if p, pErr := exec.LookPath("cvise"); pErr == nil {
@@ -2693,6 +2723,14 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 		}
 	}
 	if cviseBin == "" || selfExe == "" {
+		if trimmedPath != preSrcPath && fileNonEmpty(trimmedPath) && evalICEReduceCheck(ctx, chosenSpec, trimmedPath) {
+			if raw, rErr := os.ReadFile(trimmedPath); rErr == nil {
+				res.ReducedSourcePath = trimmedPath
+				res.ReducedSourceName = reducedBase
+				res.ReducedSource = inlineReducedSource(string(raw))
+				res.HasReducedSource = true
+			}
+		}
 		return res
 	}
 
@@ -2702,7 +2740,7 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 		return res
 	}
 	candOut := filepath.Join(cviseDir, reducedBase)
-	if copyFile(preSrcPath, candOut, 0o644) != nil {
+	if copyFile(trimmedPath, candOut, 0o644) != nil {
 		return res
 	}
 	specPath, _ := filepath.Abs(filepath.Join(scratchDir, "ice_src_spec.json"))
@@ -2744,4 +2782,124 @@ func reduceICE(ctx context.Context, o triageOpts, absWork string, badWS, goodWS 
 		}
 	}
 	return res
+}
+
+func splitPreprocessorChunks(lines []string) [][]string {
+	var chunks [][]string
+	cur := make([]string, 0, 64)
+	for _, l := range lines {
+		if strings.HasPrefix(l, "# ") && len(cur) > 0 {
+			chunks = append(chunks, cur)
+			cur = make([]string, 0, 64)
+		}
+		cur = append(cur, l)
+	}
+	if len(cur) > 0 {
+		chunks = append(chunks, cur)
+	}
+	return chunks
+}
+
+func writeLinesCandidate(path string, lines []string) error {
+	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
+}
+
+func preTrimICESource(ctx context.Context, spec iceReduceSpec, srcPath, scratchDir string) string {
+	raw, err := os.ReadFile(srcPath)
+	if err != nil {
+		return srcPath
+	}
+	lines := strings.Split(string(raw), "\n")
+	origLines := len(lines)
+	if origLines <= 200 {
+		return srcPath
+	}
+	trimCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+
+	ext := filepath.Ext(srcPath)
+	candPath := filepath.Join(scratchDir, "trim_cand"+ext)
+	defer os.Remove(candPath)
+
+	// Phase 1: Binary-search prefix truncation (drops trailing unparsed declarations/headers).
+	lo, hi := 1, len(lines)
+	for lo < hi && trimCtx.Err() == nil {
+		mid := lo + (hi-lo)/2
+		if writeLinesCandidate(candPath, lines[:mid]) != nil {
+			break
+		}
+		if evalICEReduceCheck(trimCtx, spec, candPath) {
+			hi = mid
+		} else {
+			lo = mid + 1
+		}
+	}
+	if hi < len(lines) {
+		lines = slices.Clone(lines[:hi])
+	}
+
+	// Phase 2: Delta-debug # <line> "<file>" preprocessor chunks (capped at 48 probes).
+	chunks := splitPreprocessorChunks(lines)
+	if len(chunks) >= 4 && trimCtx.Err() == nil {
+		probes := 0
+		const maxChunkProbes = 48
+		testChunks := func(cs [][]string) bool {
+			if probes >= maxChunkProbes || trimCtx.Err() != nil {
+				return false
+			}
+			probes++
+			var flat []string
+			for _, c := range cs {
+				flat = append(flat, c...)
+			}
+			if len(flat) == 0 || writeLinesCandidate(candPath, flat) != nil {
+				return false
+			}
+			return evalICEReduceCheck(trimCtx, spec, candPath)
+		}
+		n := 2
+		for len(chunks) >= 2 && probes < maxChunkProbes && trimCtx.Err() == nil {
+			chunkSize := max(1, len(chunks)/n)
+			reduced := false
+			for start := 0; start < len(chunks) && probes < maxChunkProbes && trimCtx.Err() == nil; {
+				end := min(len(chunks), start+chunkSize)
+				if start == 0 && end == len(chunks) {
+					break
+				}
+				candChunks := make([][]string, 0, len(chunks)-(end-start))
+				candChunks = append(candChunks, chunks[:start]...)
+				candChunks = append(candChunks, chunks[end:]...)
+				if testChunks(candChunks) {
+					chunks = candChunks
+					reduced = true
+				} else {
+					start = end
+				}
+			}
+			if !reduced {
+				if n >= len(chunks) {
+					break
+				}
+				n = min(len(chunks), n*2)
+			} else if n > len(chunks) {
+				n = max(2, len(chunks))
+			}
+		}
+		var flat []string
+		for _, c := range chunks {
+			flat = append(flat, c...)
+		}
+		if len(flat) > 0 && len(flat) < len(lines) {
+			lines = flat
+		}
+	}
+
+	if len(lines) >= origLines {
+		return srcPath
+	}
+	outPath := filepath.Join(scratchDir, "pretrimmed"+ext)
+	if writeLinesCandidate(outPath, lines) != nil {
+		return srcPath
+	}
+	return outPath
 }

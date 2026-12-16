@@ -253,6 +253,11 @@ jobs:
             ccache -z || true
           fi
 
+          reduce_timeout="20m"
+          if [ -z "${GOOD_SHA}" ]; then
+            reduce_timeout="45m"
+          fi
+
           set +e
           ./lmc triage \
             -corpus corpus \
@@ -268,7 +273,7 @@ jobs:
             -out out/incident.json \
             -status-out out/status.json \
             -timeout 215m \
-            -reduce-timeout 20m \
+            -reduce-timeout "${reduce_timeout}" \
             -commit-timeout 90m \
             "${extra_args[@]}" 2>&1 | tee out/triage.log
           rc=${PIPESTATUS[0]}
