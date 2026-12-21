@@ -7,40 +7,59 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header><strong>llvm-miscompile-canary</strong> · trunk <a href="https://github.com/llvm/llvm-project/commit/321ac18ab6d02b9b596ab9d74b1c0dbd01dc8c93" rel="noopener"><code>321ac18ab6d0</code></a> · <time datetime="2026-12-21T02:27:57Z">2026-12-21 02:27 UTC</time> · <a href="/">status</a> · <a href="/corpus/">corpus</a> · <a href="https://github.com/npmania/llvm-miscompile-canary" rel="noopener">git</a></header>
+  <header><strong>llvm-miscompile-canary</strong> · trunk <a href="https://github.com/llvm/llvm-project/commit/3dbf7a459f679df55272e79a4c325418f96a533d" rel="noopener"><code>3dbf7a459f67</code></a> · <time datetime="2026-12-21T09:09:05Z">2026-12-21 09:09 UTC</time> · <a href="/">status</a> · <a href="/corpus/">corpus</a> · <a href="https://github.com/npmania/llvm-miscompile-canary" rel="noopener">git</a></header>
   <main>
     <h1>Failure Logs</h1>
+    <h2 id="log-duckdb-linux-x86_64-release-lto">duckdb (linux-x86_64 / -O3 -flto=thin) <span class="muted">· timeout</span></h2>
+    <pre><code>cmake timed out after 29m57.834614627s
+
+...
+iles/test_logging.dir/ub_test_logging.cpp.o
+[556/580] Building CXX object test/memoryleak/CMakeFiles/test_memory_leak.dir/ub_test_memory_leak.cpp.o
+[557/580] Building CXX object test/secrets/CMakeFiles/test_secrets.dir/ub_test_secrets.cpp.o
+[558/580] Building CXX object test/serialize/CMakeFiles/test_serialization.dir/ub_test_serialization.cpp.o
+[559/580] Building CXX object test/sql/filter/CMakeFiles/test_filter.dir/ub_test_filter.cpp.o
+[560/580] Building CXX object test/optimizer/CMakeFiles/test_optimizer.dir/ub_test_optimizer.cpp.o
+[561/580] Building CXX object test/sql/function/table/CMakeFiles/test_table_function.dir/ub_test_table_function.cpp.o
+[562/580] Building CXX object test/sql/index/CMakeFiles/test_index.dir/ub_test_index.cpp.o
+[563/580] Building CXX object test/sql/parallelism/interquery/CMakeFiles/test_sql_interquery_parallelism.dir/ub_test_sql_interquery_parallelism.cpp.o
+[564/580] Building CXX object test/sql/pivot/CMakeFiles/test_pivot.dir/ub_test_pivot.cpp.o
+[565/580] Building CXX object test/sql/storage/CMakeFiles/test_sql_storage.dir/ub_test_sql_storage.cpp.o
+[566/580] Building CXX object test/sql/storage/catalog/CMakeFiles/test_sql_storage_catalog.dir/ub_test_sql_storage_catalog.cpp.o
+[567/580] Building CXX object test/common/CMakeFiles/test_common.dir/ub_test_common.cpp.o
+[568/580] Building CXX object test/mbedtls/CMakeFiles/test_mbedtls.dir/ub_test_mbedtls.cpp.o
+[569/580] Building CXX object test/ossfuzz/CMakeFiles/test_ossfuzz.dir/ub_test_ossfuzz.cpp.o</code></pre>
     <h2 id="log-simdjson-linux-riscv64-distro-o2">simdjson (linux-riscv64 / -O2) <span class="muted">· test failure · triage: not_regression</span></h2>
     <p class="cmd"><code>simdjson_force_implementation_error</code></p>
     <pre><code>...
-ceptions11 .................   Passed    6.23 sec
+xceptions11 ................   Passed    5.89 sec
       Start 95: quickstart_ondemand14
-92/97 Test #91: quickstart2_noexceptions ..................   Passed    6.31 sec
+92/97 Test #91: quickstart2_noexceptions ..................   Passed    6.32 sec
       Start 96: quickstart_ondemand_noexceptions
-93/97 Test #93: quickstart_ondemand .......................   Passed    6.61 sec
+93/97 Test #93: quickstart_ondemand .......................   Passed    6.45 sec
       Start 97: quickstart_ondemand_noexceptions11
-94/97 Test #94: quickstart_ondemand11 .....................   Passed    6.40 sec
-95/97 Test #95: quickstart_ondemand14 .....................   Passed    6.37 sec
-96/97 Test #96: quickstart_ondemand_noexceptions ..........   Passed    6.33 sec
-97/97 Test #97: quickstart_ondemand_noexceptions11 ........   Passed    4.99 sec
+94/97 Test #94: quickstart_ondemand11 .....................   Passed    6.13 sec
+95/97 Test #95: quickstart_ondemand14 .....................   Passed    6.09 sec
+96/97 Test #96: quickstart_ondemand_noexceptions ..........   Passed    6.21 sec
+97/97 Test #97: quickstart_ondemand_noexceptions11 ........   Passed    4.94 sec
 
 99% tests passed, 1 tests failed out of 97
 
 Label Time Summary:
-acceptance             =  76.65 sec*proc (87 tests)
+acceptance             =  75.59 sec*proc (87 tests)
 assert                 =   0.03 sec*proc (1 test)
-compile                =  74.27 sec*proc (12 tests)
-dom                    =  24.64 sec*proc (21 tests)
+compile                =  72.85 sec*proc (12 tests)
+dom                    =  24.80 sec*proc (21 tests)
 explicitonly           =   0.03 sec*proc (1 test)
-no_mingw               =  74.27 sec*proc (12 tests)
-ondemand               =   7.52 sec*proc (55 tests)
+no_mingw               =  72.85 sec*proc (12 tests)
+ondemand               =   7.55 sec*proc (55 tests)
 other                  =   0.40 sec*proc (7 tests)
-per_implementation     =  30.98 sec*proc (76 tests)
-quickstart             =  74.27 sec*proc (12 tests)
-quickstart_ondemand    =  30.70 sec*proc (5 tests)
+per_implementation     =  31.14 sec*proc (76 tests)
+quickstart             =  72.85 sec*proc (12 tests)
+quickstart_ondemand    =  29.81 sec*proc (5 tests)
 singleheader           =   0.10 sec*proc (2 tests)
 
-Total Test time (real) =  27.82 sec
+Total Test time (real) =  27.44 sec
 
 The following tests FAILED:
 	 31 - simdjson_force_implementation_error (Failed)
@@ -48,34 +67,34 @@ Errors while running CTest</code></pre>
     <h2 id="log-simdjson-linux-riscv64-release-lto">simdjson (linux-riscv64 / -O3 -flto=thin) <span class="muted">· test failure · triage: not_regression</span></h2>
     <p class="cmd"><code>simdjson_force_implementation_error</code></p>
     <pre><code>...
-xceptions ..................   Passed    7.24 sec
+xceptions ..................   Passed    7.26 sec
       Start 95: quickstart_ondemand14
-92/97 Test #92: quickstart2_noexceptions11 ................   Passed    7.17 sec
+92/97 Test #92: quickstart2_noexceptions11 ................   Passed    6.85 sec
       Start 96: quickstart_ondemand_noexceptions
-93/97 Test #93: quickstart_ondemand .......................   Passed    7.45 sec
+93/97 Test #93: quickstart_ondemand .......................   Passed    7.51 sec
       Start 97: quickstart_ondemand_noexceptions11
-94/97 Test #96: quickstart_ondemand_noexceptions ..........   Passed    5.13 sec
-95/97 Test #97: quickstart_ondemand_noexceptions11 ........   Passed    4.62 sec
-96/97 Test #94: quickstart_ondemand11 .....................   Passed    6.99 sec
-97/97 Test #95: quickstart_ondemand14 .....................   Passed    7.02 sec
+94/97 Test #96: quickstart_ondemand_noexceptions ..........   Passed    5.01 sec
+95/97 Test #97: quickstart_ondemand_noexceptions11 ........   Passed    4.43 sec
+96/97 Test #95: quickstart_ondemand14 .....................   Passed    6.64 sec
+97/97 Test #94: quickstart_ondemand11 .....................   Passed    6.93 sec
 
 99% tests passed, 1 tests failed out of 97
 
 Label Time Summary:
-acceptance             =  86.80 sec*proc (87 tests)
-assert                 =   0.04 sec*proc (1 test)
-compile                =  82.27 sec*proc (12 tests)
-dom                    =  28.89 sec*proc (21 tests)
-explicitonly           =   0.04 sec*proc (1 test)
-no_mingw               =  82.27 sec*proc (12 tests)
-ondemand               =   9.22 sec*proc (55 tests)
-other                  =   0.48 sec*proc (7 tests)
-per_implementation     =  36.76 sec*proc (76 tests)
-quickstart             =  82.27 sec*proc (12 tests)
-quickstart_ondemand    =  31.23 sec*proc (5 tests)
+acceptance             =  86.84 sec*proc (87 tests)
+assert                 =   0.03 sec*proc (1 test)
+compile                =  81.06 sec*proc (12 tests)
+dom                    =  29.19 sec*proc (21 tests)
+explicitonly           =   0.03 sec*proc (1 test)
+no_mingw               =  81.06 sec*proc (12 tests)
+ondemand               =   9.30 sec*proc (55 tests)
+other                  =   0.47 sec*proc (7 tests)
+per_implementation     =  37.15 sec*proc (76 tests)
+quickstart             =  81.06 sec*proc (12 tests)
+quickstart_ondemand    =  30.52 sec*proc (5 tests)
 singleheader           =   0.12 sec*proc (2 tests)
 
-Total Test time (real) =  30.51 sec
+Total Test time (real) =  30.23 sec
 
 The following tests FAILED:
 	 31 - simdjson_force_implementation_error (Failed)
@@ -84,28 +103,28 @@ Errors while running CTest</code></pre>
     <p class="cmd"><code>test-swift, test-swift-override</code></p>
     <pre><code>...
 Start 10: test-profile
- 8/15 Test #10: test-profile .....................   Passed    0.19 sec
+ 8/15 Test #10: test-profile .....................   Passed    0.15 sec
       Start 11: test-pprof
- 9/15 Test  #9: test-stress-pprof ................   Passed    3.71 sec
+ 9/15 Test  #9: test-stress-pprof ................   Passed    3.51 sec
       Start 12: test-qsbr
 10/15 Test #12: test-qsbr ........................   Passed    0.02 sec
       Start 13: test-qsbr-noretain
-11/15 Test #13: test-qsbr-noretain ...............   Passed    0.11 sec
+11/15 Test  #6: test-stress-heaps ................   Passed   10.67 sec
       Start 14: test-swift
-12/15 Test  #6: test-stress-heaps ................   Passed   11.35 sec
+12/15 Test #13: test-qsbr-noretain ...............   Passed    0.03 sec
       Start 15: test-swift-override
-13/15 Test #11: test-pprof .......................   Passed    1.90 sec
-14/15 Test #15: test-swift-override ..............***Failed   11.80 sec
+13/15 Test #11: test-pprof .......................   Passed    2.13 sec
+14/15 Test #15: test-swift-override ..............***Failed   12.62 sec
 Building for production...
 [0/5] Write sources
 [1/5] Write swift-version-7974D3F7F03D5E95.txt
 error: unknown argument: &#39;-fno-split-cold-code&#39;
 [2/5] Compiling Cmimalloc mimalloc.c
 
-15/15 Test #14: test-swift .......................***Failed   13.93 sec
+15/15 Test #14: test-swift .......................***Failed   13.83 sec
 Building for production...
 [0/9] Write sources
-[0/9] /Users/runner/work/_temp/lmc-work/mimalloc-darwin-arm64-distro-O2/build/swift/arm64-apple-macosx/release/mimallocPackageTests.derived/runner.swift
+[1/9] /Users/runner/work/_temp/lmc-work/mimalloc-darwin-arm64-distro-O2/build/swift/arm64-apple-macosx/release/mimallocPackageTests.derived/runner.swift
 [2/9] Write sources
 error: unknown argument: &#39;-fno-split-cold-code&#39;
 [3/9] Compiling Cmimalloc mimalloc.c
@@ -115,7 +134,7 @@ error: fatalError
 
 87% tests passed, 2 tests failed out of 15
 
-Total Test time (real) =  24.87 sec
+Total Test time (real) =  24.53 sec
 
 The following tests FAILED:
 	 14 - test-swift (Failed)
@@ -124,39 +143,39 @@ Errors while running CTest</code></pre>
     <h2 id="log-mimalloc-darwin-arm64-release-lto">mimalloc (darwin-arm64 / -O3 -flto=thin) <span class="muted">· test failure · triage: not_regression</span></h2>
     <p class="cmd"><code>test-swift, test-swift-override</code></p>
     <pre><code>...
-7.49 sec
+5.06 sec
       Start 10: test-profile
- 8/15 Test #10: test-profile .....................   Passed    0.23 sec
+ 8/15 Test #10: test-profile .....................   Passed    0.01 sec
       Start 11: test-pprof
- 9/15 Test  #9: test-stress-pprof ................   Passed    7.30 sec
+ 9/15 Test  #6: test-stress-heaps ................   Passed   11.14 sec
       Start 12: test-qsbr
-10/15 Test #12: test-qsbr ........................   Passed    0.07 sec
+10/15 Test #12: test-qsbr ........................   Passed    0.01 sec
       Start 13: test-qsbr-noretain
-11/15 Test #13: test-qsbr-noretain ...............   Passed    0.12 sec
+11/15 Test #13: test-qsbr-noretain ...............   Passed    0.07 sec
       Start 14: test-swift
-12/15 Test  #6: test-stress-heaps ................   Passed   14.89 sec
+12/15 Test  #9: test-stress-pprof ................   Passed    4.35 sec
       Start 15: test-swift-override
-13/15 Test #11: test-pprof .......................   Passed    2.69 sec
-14/15 Test #15: test-swift-override ..............***Failed    5.66 sec
+13/15 Test #11: test-pprof .......................   Passed    2.32 sec
+14/15 Test #14: test-swift .......................***Failed    4.48 sec
+Building for production...
+[0/9] /Users/runner/work/_temp/lmc-work/mimalloc-darwin-arm64-release-lto/build/swift/arm64-apple-macosx/release/mimallocPackageTests.derived/runner.swift
+[1/9] Write sources
+error: unknown argument: &#39;-fno-split-cold-code&#39;
+[3/9] Compiling Cmimalloc mimalloc.c
+[3/9] Write swift-version-7974D3F7F03D5E95.txt
+error: fatalError
+
+15/15 Test #15: test-swift-override ..............***Failed    3.68 sec
 Building for production...
 [0/5] Write sources
 error: unknown argument: &#39;-fno-split-cold-code&#39;
 [1/5] Compiling Cmimalloc mimalloc.c
 [1/5] Write swift-version-7974D3F7F03D5E95.txt
 
-15/15 Test #14: test-swift .......................***Failed    6.29 sec
-Building for production...
-[0/9] /Users/runner/work/_temp/lmc-work/mimalloc-darwin-arm64-release-lto/build/swift/arm64-apple-macosx/release/mimallocPackageTests.derived/runner.swift
-[0/9] Write sources
-[3/9] Write swift-version-7974D3F7F03D5E95.txt
-error: unknown argument: &#39;-fno-split-cold-code&#39;
-[4/9] Compiling Cmimalloc mimalloc.c
-error: fatalError
-
 
 87% tests passed, 2 tests failed out of 15
 
-Total Test time (real) =  20.61 sec
+Total Test time (real) =  15.79 sec
 
 The following tests FAILED:
 	 14 - test-swift (Failed)
