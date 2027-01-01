@@ -1,0 +1,2628 @@
+{
+  "id": "20270101T025425Z-6b183252e51d",
+  "llvm_commit": "6b183252e51db61157d57eaac45f970cb4884942",
+  "llvm_subject": "[LV] Mask interleave groups if any member requires a mask.",
+  "previous_sha": "de34a25a7cc4f6232803698f121abc4c0f0af2d1",
+  "started_at": "2027-01-01T02:54:25.771372856Z",
+  "completed_at": "2027-01-01T02:54:25.771372856Z",
+  "results": [
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 41.697857542
+    },
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 35.985963333
+    },
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 39.102711775
+    },
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 37.702162975
+    },
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 35.195733644
+    },
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 31.668999231
+    },
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 60.131702727
+    },
+    {
+      "package": "abseil-cpp",
+      "version": "20260817.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 56.802269717
+    },
+    {
+      "package": "aws-lc",
+      "version": "v5.17.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 213.641024292
+    },
+    {
+      "package": "aws-lc",
+      "version": "v5.17.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 257.971939875
+    },
+    {
+      "package": "aws-lc",
+      "version": "v5.17.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 195.323467787
+    },
+    {
+      "package": "aws-lc",
+      "version": "v5.17.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 227.332400093
+    },
+    {
+      "package": "aws-lc",
+      "version": "v5.17.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 171.079666823
+    },
+    {
+      "package": "aws-lc",
+      "version": "v5.17.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 196.986018568
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 272.355244125
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 273.507306125
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 368.528803207
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 373.889179953
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 583.282792945
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 602.766884745
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 300.895404047
+    },
+    {
+      "package": "binaryen",
+      "version": "version_134.a",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 311.611053228
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 19.889055375
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 17.065058166
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 14.219279416
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 13.704527893
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 149.571973518
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 383.183278077
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 11.931846477
+    },
+    {
+      "package": "box2d",
+      "version": "v3.2.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 12.299421435
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 10.507648333
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 12.403358583
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 7.413090714
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 6.710397049
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 8.257266697
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 12.029614512
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 8.578066803
+    },
+    {
+      "package": "brotli",
+      "version": "v1.2.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 11.783327407
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 171.187580333
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 230.067829125
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 98.64937384
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 205.573964248
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 241.526193185
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 366.840316987
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 100.256610466
+    },
+    {
+      "package": "cpython",
+      "version": "v3.15.3",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 215.023033077
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 26.247034167
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 28.609983875
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 11.827230359
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 14.483669921
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 12.536234163
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 23.638885233
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 8.854026422
+    },
+    {
+      "package": "dav1d",
+      "version": "1.5.5",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 16.848381479
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 665.863651
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 1217.31992575
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 845.038193345
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 1010.201761916
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 1603.259280897
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 1925.401989618
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 1321.059892615
+    },
+    {
+      "package": "duckdb",
+      "version": "v2.0.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 1580.247397223
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 123.379846125
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 103.120014875
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 88.326301152
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 86.975582794
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 148.853288822
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 188.469954796
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 67.751328952
+    },
+    {
+      "package": "eigen",
+      "version": "5.0.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 70.214870064
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 422.044126334
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 795.371941917
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 193.749570189
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 505.080837926
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 792.40577962
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 2445.704090524
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 348.759717327
+    },
+    {
+      "package": "ffmpeg",
+      "version": "n9.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 934.855086188
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 17.830393709
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 18.806453375
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 7.995995245
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 9.53070213
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 10.749797653
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 13.825209102
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 10.462791321
+    },
+    {
+      "package": "flac",
+      "version": "1.5.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 13.180781279
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 55.900471583
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 69.709809792
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 75.503200193
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 80.14769334
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 100.383284218
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 112.746685383
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 64.911203244
+    },
+    {
+      "package": "flatbuffers",
+      "version": "v26.12.11",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 71.587227672
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 63.629768875
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 92.103093916
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 54.146397442
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 79.378973358
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 93.901666916
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 140.375395208
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 46.508160974
+    },
+    {
+      "package": "fmt",
+      "version": "12.2.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 76.283625168
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 49.884308917
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 54.504667916
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 37.007612006
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 40.314672685
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 73.48626222
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 85.274737689
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 61.740435779
+    },
+    {
+      "package": "glslang",
+      "version": "16.7.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 69.396365307
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 54.728420834
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 35.650695333
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 32.123452192
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 29.898514749
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 104.371385278
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 125.50545613
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 33.036283135
+    },
+    {
+      "package": "h3",
+      "version": "v4.6.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 29.700523776
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 162.193987125
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 166.585031042
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 136.895810536
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 142.671985596
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 128.366363378
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 136.541043602
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 156.146146394
+    },
+    {
+      "package": "harfbuzz",
+      "version": "15.2.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 165.781799619
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 27.7461425
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 30.378267375
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 20.027408019
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 50.077291415
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 122.845944403
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 151.380047895
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 30.199023004
+    },
+    {
+      "package": "highway",
+      "version": "1.4.0-849-gc499cb0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 36.10155922
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 17.989183417
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 18.630448333
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 25.196327151
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 25.772617392
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 181.957771075
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 183.470442829
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 25.799161514
+    },
+    {
+      "package": "imath",
+      "version": "v3.2.3",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 26.432292105
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 121.752035792
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 123.253833209
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 113.376383181
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 122.567936361
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 153.494844051
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 237.565954463
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 100.108308337
+    },
+    {
+      "package": "joltphysics",
+      "version": "v5.7.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 107.750769026
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 16.0699715
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 21.432527792
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 8.419446088
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 12.02938979
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 39.572654222
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 54.523372447
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 15.415401046
+    },
+    {
+      "package": "kissat",
+      "version": "rel-4.0.4",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 22.267965397
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 57.763082625
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 63.636534917
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 38.21621161
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 42.546296547
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 374.907941916
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 851.501288731
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 39.474300683
+    },
+    {
+      "package": "libjpeg-turbo",
+      "version": "3.2.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 42.314345975
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 86.320730458
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 119.47771075
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 42.98684375
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 93.490728889
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 240.37222354
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 306.911951425
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 75.625899199
+    },
+    {
+      "package": "libressl",
+      "version": "v4.4.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 159.445673596
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 77.327268625
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 73.143721333
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 29.445112318
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 33.295199429
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 31.614554502
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 98.907151393
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 29.511692148
+    },
+    {
+      "package": "libsodium",
+      "version": "1.0.22-RELEASE",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 42.423595331
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 16.4399555
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 17.129710458
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 7.603603721
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 9.158679433
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 9.301550448
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 12.999310506
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 9.127696203
+    },
+    {
+      "package": "libwebp",
+      "version": "v1.6.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 12.526647674
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 18.698757959
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 44.017014292
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 7.387250785
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 30.408314696
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 18.817826028
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 46.144020405
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 11.125626220000001
+    },
+    {
+      "package": "libxml2",
+      "version": "v2.15.4",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 48.55468067
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 6.569346459
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 5.732908083
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 3.370152281
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 4.397511117
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 15.349239336
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 19.57169056
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 4.388003477
+    },
+    {
+      "package": "lua",
+      "version": "v5.5.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 5.746069634
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 210.514601292
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 271.826868416
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 217.390097382
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 269.568516983
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 296.381791135
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 415.467591756
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 191.851322729
+    },
+    {
+      "package": "luau",
+      "version": "0.750",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 249.973480212
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 103.658964542
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 132.867542042
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 81.752609568
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 115.811631673
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 959.802359503
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 1849.32941718
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 53.475935588
+    },
+    {
+      "package": "mbedtls",
+      "version": "mbedtls-4.3.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 90.15551145
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "test_fail",
+      "failed_tests": [
+        "test-swift",
+        "test-swift-override"
+      ],
+      "duration_sec": 45.534076,
+      "error_excerpt": "...\nStart 10: test-profile\n 8/15 Test #10: test-profile .....................   Passed    0.05 sec\n      Start 11: test-pprof\n 9/15 Test  #6: test-stress-heaps ................   Passed   15.25 sec\n      Start 12: test-qsbr\n10/15 Test #12: test-qsbr ........................   Passed    0.05 sec\n      Start 13: test-qsbr-noretain\n11/15 Test #13: test-qsbr-noretain ...............   Passed    0.10 sec\n      Start 14: test-swift\n12/15 Test  #9: test-stress-pprof ................   Passed    5.97 sec\n      Start 15: test-swift-override\n13/15 Test #11: test-pprof .......................   Passed    3.26 sec\n14/15 Test #15: test-swift-override ..............***Failed   11.49 sec\nBuilding for production...\n[0/5] Write sources\nerror: unknown argument: '-fno-split-cold-code'\n[1/5] Compiling Cmimalloc mimalloc.c\n[1/5] Write swift-version-7974D3F7F03D5E95.txt\n\n15/15 Test #14: test-swift .......................***Failed   15.91 sec\nBuilding for production...\n[0/9] Write sources\n[1/9] /Users/runner/work/_temp/lmc-work/mimalloc-darwin-arm64-distro-O2/build/swift/arm64-apple-macosx/release/mimallocPackageTests.derived/runner.swift\n[2/9] Write sources\nerror: unknown argument: '-fno-split-cold-code'\n[3/9] Compiling Cmimalloc mimalloc.c\n[3/9] Write swift-version-7974D3F7F03D5E95.txt\nerror: fatalError\n\n\n87% tests passed, 2 tests failed out of 15\n\nTotal Test time (real) =  31.39 sec\n\nThe following tests FAILED:\n\t 14 - test-swift (Failed)\n\t 15 - test-swift-override (Failed)\nErrors while running CTest"
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "test_fail",
+      "failed_tests": [
+        "test-swift",
+        "test-swift-override"
+      ],
+      "duration_sec": 37.482249458,
+      "error_excerpt": "...\n9.77 sec\n      Start 10: test-profile\n 8/15 Test #10: test-profile .....................   Passed    0.17 sec\n      Start 11: test-pprof\n 9/15 Test  #6: test-stress-heaps ................   Passed   11.81 sec\n      Start 12: test-qsbr\n10/15 Test #12: test-qsbr ........................   Passed    0.01 sec\n      Start 13: test-qsbr-noretain\n11/15 Test #13: test-qsbr-noretain ...............   Passed    0.19 sec\n      Start 14: test-swift\n12/15 Test  #9: test-stress-pprof ................   Passed    3.86 sec\n      Start 15: test-swift-override\n13/15 Test #11: test-pprof .......................   Passed    2.87 sec\n14/15 Test #15: test-swift-override ..............***Failed    4.28 sec\nBuilding for production...\n[0/5] Write sources\n[1/5] Write swift-version-7974D3F7F03D5E95.txt\nerror: unknown argument: '-fno-split-cold-code'\n[2/5] Compiling Cmimalloc mimalloc.c\n\n15/15 Test #14: test-swift .......................***Failed    4.75 sec\nBuilding for production...\n[0/9] /Users/runner/work/_temp/lmc-work/mimalloc-darwin-arm64-release-lto/build/swift/arm64-apple-macosx/release/mimallocPackageTests.derived/runner.swift\n[1/9] Write sources\n[3/9] Write swift-version-7974D3F7F03D5E95.txt\nerror: unknown argument: '-fno-split-cold-code'\n[4/9] Compiling Cmimalloc mimalloc.c\nerror: fatalError\n\n\n87% tests passed, 2 tests failed out of 15\n\nTotal Test time (real) =  16.83 sec\n\nThe following tests FAILED:\n\t 14 - test-swift (Failed)\n\t 15 - test-swift-override (Failed)\nErrors while running CTest"
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 43.291654113
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 31.801720789
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 37.778235121
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 155.082090971
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 33.531014102
+    },
+    {
+      "package": "mimalloc",
+      "version": "v3.7.2",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 32.040541375
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 20.024265791
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 19.557413416
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 5.463083678
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 8.501083704
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 8.698240279
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 12.143132702
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 4.626764002
+    },
+    {
+      "package": "nghttp2",
+      "version": "v1.71.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 7.42611671
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 51.247789416
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 48.668440291
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 30.796974747
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 35.609062714
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 198.951792961
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 400.122912909
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 41.717308846
+    },
+    {
+      "package": "opus",
+      "version": "v1.6.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 51.893737955
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 25.762739084
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 36.542878792
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 19.44871658
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 29.481596681
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 146.13136116
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 169.524955049
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 26.528610782
+    },
+    {
+      "package": "pcre2",
+      "version": "pcre2-10.49",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 49.603146354
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 18.645900292
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 25.6121745
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 17.055471901
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 24.907356086
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 22.072699048
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 36.883537894
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 13.850823248
+    },
+    {
+      "package": "quickjs-ng",
+      "version": "v0.18.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 24.077229061
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 111.486300916
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 144.226810041
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 119.16704927
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 148.72009031
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "test_fail",
+      "failed_tests": [
+        "simdjson_force_implementation_error"
+      ],
+      "duration_sec": 108.196398087,
+      "error_excerpt": "...\nxceptions11 ................   Passed    4.61 sec\n      Start 95: quickstart_ondemand14\n92/97 Test #91: quickstart2_noexceptions ..................   Passed    4.85 sec\n      Start 96: quickstart_ondemand_noexceptions\n93/97 Test #93: quickstart_ondemand .......................   Passed    5.07 sec\n      Start 97: quickstart_ondemand_noexceptions11\n94/97 Test #94: quickstart_ondemand11 .....................   Passed    4.80 sec\n95/97 Test #95: quickstart_ondemand14 .....................   Passed    4.72 sec\n96/97 Test #96: quickstart_ondemand_noexceptions ..........   Passed    4.86 sec\n97/97 Test #97: quickstart_ondemand_noexceptions11 ........   Passed    3.57 sec\n\n99% tests passed, 1 tests failed out of 97\n\nLabel Time Summary:\nacceptance             =  60.72 sec*proc (87 tests)\nassert                 =   0.03 sec*proc (1 test)\ncompile                =  56.61 sec*proc (12 tests)\ndom                    =  20.77 sec*proc (21 tests)\nexplicitonly           =   0.03 sec*proc (1 test)\nno_mingw               =  56.61 sec*proc (12 tests)\nondemand               =   6.24 sec*proc (55 tests)\nother                  =   0.37 sec*proc (7 tests)\nper_implementation     =  25.95 sec*proc (76 tests)\nquickstart             =  56.61 sec*proc (12 tests)\nquickstart_ondemand    =  23.03 sec*proc (5 tests)\nsingleheader           =   0.10 sec*proc (2 tests)\n\nTotal Test time (real) =  22.29 sec\n\nThe following tests FAILED:\n\t 31 - simdjson_force_implementation_error (Failed)\nErrors while running CTest"
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "test_fail",
+      "failed_tests": [
+        "simdjson_force_implementation_error"
+      ],
+      "duration_sec": 136.673085489,
+      "error_excerpt": "...\nxceptions ..................   Passed    5.82 sec\n      Start 95: quickstart_ondemand14\n92/97 Test #92: quickstart2_noexceptions11 ................   Passed    5.40 sec\n      Start 96: quickstart_ondemand_noexceptions\n93/97 Test #93: quickstart_ondemand .......................   Passed    5.96 sec\n      Start 97: quickstart_ondemand_noexceptions11\n94/97 Test #94: quickstart_ondemand11 .....................   Passed    5.58 sec\n95/97 Test #96: quickstart_ondemand_noexceptions ..........   Passed    3.96 sec\n96/97 Test #95: quickstart_ondemand14 .....................   Passed    5.60 sec\n97/97 Test #97: quickstart_ondemand_noexceptions11 ........   Passed    3.14 sec\n\n99% tests passed, 1 tests failed out of 97\n\nLabel Time Summary:\nacceptance             =  71.10 sec*proc (87 tests)\nassert                 =   0.03 sec*proc (1 test)\ncompile                =  63.76 sec*proc (12 tests)\ndom                    =  25.53 sec*proc (21 tests)\nexplicitonly           =   0.03 sec*proc (1 test)\nno_mingw               =  63.76 sec*proc (12 tests)\nondemand               =   7.62 sec*proc (55 tests)\nother                  =   0.45 sec*proc (7 tests)\nper_implementation     =  32.14 sec*proc (76 tests)\nquickstart             =  63.76 sec*proc (12 tests)\nquickstart_ondemand    =  24.23 sec*proc (5 tests)\nsingleheader           =   0.12 sec*proc (2 tests)\n\nTotal Test time (real) =  24.62 sec\n\nThe following tests FAILED:\n\t 31 - simdjson_force_implementation_error (Failed)\nErrors while running CTest"
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 168.700618479
+    },
+    {
+      "package": "simdjson",
+      "version": "v5.4.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 292.402254768
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 55.776246541
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 77.199866417
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 37.198351556
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 62.062610087
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 49.652429577
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 100.440653213
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 72.012243038
+    },
+    {
+      "package": "simdutf",
+      "version": "v9.5.1",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 128.183444135
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 82.32116025
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 98.138411333
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 36.362739645
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 44.111719733
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 61.941262215
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 66.287491433
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 30.772342832
+    },
+    {
+      "package": "sqlite",
+      "version": "version-3.55.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 40.161830617
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 6.154355291
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 6.187755083
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 5.102719791
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 4.892104186
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 3.9747726
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 4.430146515
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 6.299595478
+    },
+    {
+      "package": "wamr",
+      "version": "WAMR-2.4.6",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 6.550249804
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 26.446420875
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 29.604480292
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 17.666911002
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 22.401153719
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 29.036003766
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 45.006197572
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 15.217553402
+    },
+    {
+      "package": "yyjson",
+      "version": "0.13.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 21.065617561
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "build_fail",
+      "duration_sec": 275.9259125,
+      "error_excerpt": "[compiler ICE] Assertion failed: (BO-\u003egetRHS()-\u003eisPRValue()), function skipRValueSubobjectAdjustments, file Expr.cpp, line 119.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /Users/runner/work/_temp/tc/bin/clang++ -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/build/src -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src -O3 -DNDEBUG -std=gnu++20 -arch arm64 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -c /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_lex_facet.cpp -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -O2 -frandom-seed=718b958bf1c6c3b1 -Wno-error\n1.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x0000000101dc3de0 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x101803de0)\n #1 0x0000000101dc11e0 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x1018011e0)\n #2 0x0000000101dc2c20 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x101802c20)\n #3 0x0000000101cf8ab4 llvm::cl::opt\u003cunsigned int, false, llvm::cl::parser\u003cunsigned int\u003e\u003e::setCallback(std::__1::function\u003cvoid (unsigned int const\u0026)\u003e) (/Users/runner/work/_temp/tc/bin/clang-24+0x101738ab4)\n #4 0x000000018b486744 (/usr/lib/system/libsystem_platform.dylib+0x18050a744)\n #5 0x000000018b47c8d8 (/usr/lib/system/libsystem_pthread.dylib+0x1805008d8)\n #6 0x000000018b382978 (/usr/lib/system/libsystem_c.dylib+0x180406978)\n #7 0x000000018b381bd4 (/usr/lib/system/libsystem_c.dylib+0x180405bd4)\n...\n#50 0x000000018b0b14e4\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Users/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/tmp/seq_lex_facet-57682b.cpp\nclang++: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-distro-O2/tmp/seq_lex_facet-57682b.sh\nclang++: note: diagnostic msg: Crash backtrace is located in\nclang++: note: diagnostic msg: /Users/runner/Library/Logs/DiagnosticReports/clang-24_\u003cYYYY-MM-DD-HHMMSS\u003e_\u003chostname\u003e.crash\nclang++: note: diagnostic msg: (choose the .crash file that corresponds to your crash)\nclang++: note: diagnostic msg: \n\n********************\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "build_fail",
+      "duration_sec": 229.684912209,
+      "error_excerpt": "[compiler ICE] Assertion failed: (BO-\u003egetRHS()-\u003eisPRValue()), function skipRValueSubobjectAdjustments, file Expr.cpp, line 119.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /Users/runner/work/_temp/tc/bin/clang++ -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/build/src -I/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/src/src -O3 -DNDEBUG -std=gnu++20 -arch arm64 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -c /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/src/src/ast/seq/seq_mem_facet.cpp -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -O3 -flto=thin -mcpu=apple-m1 -frandom-seed=6b91f05b71c0f944 -Wno-error\n1.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x0000000106097de0 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x101803de0)\n #1 0x00000001060951e0 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x1018011e0)\n #2 0x0000000106096c20 llvm::SmallVectorBase\u003cunsigned long long\u003e::set_size(unsigned long) (/Users/runner/work/_temp/tc/bin/clang-24+0x101802c20)\n #3 0x0000000105fccab4 llvm::cl::opt\u003cunsigned int, false, llvm::cl::parser\u003cunsigned int\u003e\u003e::setCallback(std::__1::function\u003cvoid (unsigned int const\u0026)\u003e) (/Users/runner/work/_temp/tc/bin/clang-24+0x101738ab4)\n #4 0x000000018b486744 (/usr/lib/system/libsystem_platform.dylib+0x18050a744)\n #5 0x000000018b47c8d8 (/usr/lib/system/libsystem_pthread.dylib+0x1805008d8)\n #6 0x000000018b382978 (/usr/lib/system/libsystem_c.dylib+0x180406978)\n...\n#50 0x000000018b0b14e4\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Users/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/tmp/seq_mem_facet-05c701.cpp\nclang++: note: diagnostic msg: /Users/runner/work/_temp/lmc-work/z3-darwin-arm64-release-lto/tmp/seq_mem_facet-05c701.sh\nclang++: note: diagnostic msg: Crash backtrace is located in\nclang++: note: diagnostic msg: /Users/runner/Library/Logs/DiagnosticReports/clang-24_\u003cYYYY-MM-DD-HHMMSS\u003e_\u003chostname\u003e.crash\nclang++: note: diagnostic msg: (choose the .crash file that corresponds to your crash)\nclang++: note: diagnostic msg: \n\n********************\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "build_fail",
+      "duration_sec": 321.108464435,
+      "error_excerpt": "[compiler ICE] clang++: /home/runner/work/llvm-miscompile-canary/llvm-miscompile-canary/llvm-project/clang/lib/AST/Expr.cpp:119: const Expr *clang::Expr::skipRValueSubobjectAdjustments(SmallVectorImpl\u003cconst Expr *\u003e \u0026, SmallVectorImpl\u003cSubobjectAdjustment\u003e \u0026) const: Assertion `BO-\u003egetRHS()-\u003eisPRValue()' failed.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /home/runner/work/_temp/tc/bin/clang++ -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/build/src -I/home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/src/src -O3 -DNDEBUG -std=gnu++20 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -c /home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/src/src/ast/seq/seq_mem_facet.cpp -O2 -frandom-seed=e91ae06d72cdf4ca -Wno-error\n1.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x0000ab51417042d8 llvm::sys::PrintStackTrace(llvm::raw_ostream\u0026, int) (/home/runner/work/_temp/tc/bin/clang+++0x41d42d8)\n #1 0x0000ab5141701670 llvm::sys::RunSignalHandlers() (/home/runner/work/_temp/tc/bin/clang+++0x41d1670)\n #2 0x0000ab5141702f58 llvm::sys::CleanupOnSignal(unsigned long) (/home/runner/work/_temp/tc/bin/clang+++0x41d2f58)\n #3 0x0000ab514166fcb0 (/home/runner/work/_temp/tc/bin/clang+++0x413fcb0)\n #4 0x0000ffb901cd5a60 (linux-vdso.so.1+0xa60)\n #5 0x0000ffb9016e7468 (/lib/aarch64-linux-gnu/libc.so.6+0x87468)\n #6 0x0000ffb90169cb3c raise (/lib/aarch64-linux-gnu/libc.so.6+0x3cb3c)\n #7 0x0000ffb901687e00 abort (/lib/aarch64-linux-gnu/libc.so.6+0x27e00)\n #8 0x0000ffb901695cc0 (/lib/aarch64-linux-gnu/libc.so.6+0x35cc0)\n #9 0x0000ffb901695d30 __assert_perror_fail (/lib/aarch64-linux-gnu/libc.so.6+0x35d30)\n...\n#52 0x0000ffb901688598 __libc_start_main (/lib/aarch64-linux-gnu/libc.so.6+0x28598)\n#53 0x0000ab514028d9b0 _start (/home/runner/work/_temp/tc/bin/clang+++0x2d5d9b0)\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/tmp/seq_mem_facet-b7619a.cpp\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-aarch64-distro-O2/tmp/seq_mem_facet-b7619a.sh\nclang++: note: diagnostic msg: \n\n********************\n[349/1115] Building CXX object src/ast/seq/CMakeFiles/ast_seq.dir/seq_monadic.cpp.o\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "build_fail",
+      "duration_sec": 294.7164396,
+      "error_excerpt": "[compiler ICE] clang++: /home/runner/work/llvm-miscompile-canary/llvm-miscompile-canary/llvm-project/clang/lib/AST/Expr.cpp:119: const Expr *clang::Expr::skipRValueSubobjectAdjustments(SmallVectorImpl\u003cconst Expr *\u003e \u0026, SmallVectorImpl\u003cSubobjectAdjustment\u003e \u0026) const: Assertion `BO-\u003egetRHS()-\u003eisPRValue()' failed.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /home/runner/work/_temp/tc/bin/clang++ -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/build/src -I/home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/src/src -O3 -DNDEBUG -std=gnu++20 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -c /home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/src/src/ast/seq/seq_mem_facet.cpp -O3 -flto=thin -mcpu=neoverse-v1 -frandom-seed=cb16e7ae30d09513 -Wno-error\n1.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x0000ab97529642d8 llvm::sys::PrintStackTrace(llvm::raw_ostream\u0026, int) (/home/runner/work/_temp/tc/bin/clang+++0x41d42d8)\n #1 0x0000ab9752961670 llvm::sys::RunSignalHandlers() (/home/runner/work/_temp/tc/bin/clang+++0x41d1670)\n #2 0x0000ab9752962f58 llvm::sys::CleanupOnSignal(unsigned long) (/home/runner/work/_temp/tc/bin/clang+++0x41d2f58)\n #3 0x0000ab97528cfcb0 (/home/runner/work/_temp/tc/bin/clang+++0x413fcb0)\n #4 0x0000ff0705aa1a60 (linux-vdso.so.1+0xa60)\n #5 0x0000ff07054b7468 (/lib/aarch64-linux-gnu/libc.so.6+0x87468)\n #6 0x0000ff070546cb3c raise (/lib/aarch64-linux-gnu/libc.so.6+0x3cb3c)\n #7 0x0000ff0705457e00 abort (/lib/aarch64-linux-gnu/libc.so.6+0x27e00)\n #8 0x0000ff0705465cc0 (/lib/aarch64-linux-gnu/libc.so.6+0x35cc0)\n #9 0x0000ff0705465d30 __assert_perror_fail (/lib/aarch64-linux-gnu/libc.so.6+0x35d30)\n...\n#52 0x0000ff0705458598 __libc_start_main (/lib/aarch64-linux-gnu/libc.so.6+0x28598)\n#53 0x0000ab97514ed9b0 _start (/home/runner/work/_temp/tc/bin/clang+++0x2d5d9b0)\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/tmp/seq_mem_facet-b6ffc5.cpp\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-aarch64-release-lto/tmp/seq_mem_facet-b6ffc5.sh\nclang++: note: diagnostic msg: \n\n********************\n[349/1115] Building CXX object src/ast/seq/CMakeFiles/ast_seq.dir/seq_monadic.cpp.o\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "build_fail",
+      "duration_sec": 417.45873338,
+      "error_excerpt": "[compiler ICE] clang++: /home/runner/work/llvm-miscompile-canary/llvm-miscompile-canary/llvm-project/clang/lib/AST/Expr.cpp:119: const Expr *clang::Expr::skipRValueSubobjectAdjustments(SmallVectorImpl\u003cconst Expr *\u003e \u0026, SmallVectorImpl\u003cSubobjectAdjustment\u003e \u0026) const: Assertion `BO-\u003egetRHS()-\u003eisPRValue()' failed.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /home/runner/work/_temp/tc/bin/clang++ --target=riscv64-linux-gnu -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/build/src -I/home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/src/src -O3 -DNDEBUG -std=gnu++20 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -c /home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/src/src/ast/seq/seq_mem_facet.cpp -O2 -frandom-seed=f8aa31236f4c07ff -Wno-error\n1.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x000055ec4a004a6b llvm::sys::PrintStackTrace(llvm::raw_ostream\u0026, int) (/home/runner/work/_temp/tc/bin/clang+++0x4ca7a6b)\n #1 0x000055ec4a001a41 llvm::sys::RunSignalHandlers() (/home/runner/work/_temp/tc/bin/clang+++0x4ca4a41)\n #2 0x000055ec4a0035f4 llvm::sys::CleanupOnSignal(unsigned long) (/home/runner/work/_temp/tc/bin/clang+++0x4ca65f4)\n #3 0x000055ec49f6d9d8 (/home/runner/work/_temp/tc/bin/clang+++0x4c109d8)\n #4 0x00007f683e845330 (/lib/x86_64-linux-gnu/libc.so.6+0x45330)\n #5 0x00007f683e89ebec pthread_kill (/lib/x86_64-linux-gnu/libc.so.6+0x9ebec)\n #6 0x00007f683e84527e raise (/lib/x86_64-linux-gnu/libc.so.6+0x4527e)\n #7 0x00007f683e8288ff abort (/lib/x86_64-linux-gnu/libc.so.6+0x288ff)\n #8 0x00007f683e82881b (/lib/x86_64-linux-gnu/libc.so.6+0x2881b)\n #9 0x00007f683e83b517 (/lib/x86_64-linux-gnu/libc.so.6+0x3b517)\n...\n#53 0x00007f683e82a28b __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28b)\n#54 0x000055ec488d52a5 _start (/home/runner/work/_temp/tc/bin/clang+++0x35782a5)\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: riscv64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/tmp/seq_mem_facet-ce51f4.cpp\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-riscv64-distro-O2/tmp/seq_mem_facet-ce51f4.sh\nclang++: note: diagnostic msg: \n\n********************\n[349/1115] Building CXX object src/ast/seq/CMakeFiles/ast_seq.dir/seq_monadic.cpp.o\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "build_fail",
+      "duration_sec": 369.465504339,
+      "error_excerpt": "[compiler ICE] clang++: /home/runner/work/llvm-miscompile-canary/llvm-miscompile-canary/llvm-project/clang/lib/AST/Expr.cpp:119: const Expr *clang::Expr::skipRValueSubobjectAdjustments(SmallVectorImpl\u003cconst Expr *\u003e \u0026, SmallVectorImpl\u003cSubobjectAdjustment\u003e \u0026) const: Assertion `BO-\u003egetRHS()-\u003eisPRValue()' failed.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /home/runner/work/_temp/tc/bin/clang++ --target=riscv64-linux-gnu -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/build/src -I/home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/src/src -O3 -DNDEBUG -std=gnu++20 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -c /home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/src/src/ast/seq/seq_mem_facet.cpp -O3 -flto=thin -march=rva23u64 -frandom-seed=1e7548fe380ffa23 -Wno-error\n1.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x000055f74194ba6b llvm::sys::PrintStackTrace(llvm::raw_ostream\u0026, int) (/home/runner/work/_temp/tc/bin/clang+++0x4ca7a6b)\n #1 0x000055f741948a41 llvm::sys::RunSignalHandlers() (/home/runner/work/_temp/tc/bin/clang+++0x4ca4a41)\n #2 0x000055f74194a5f4 llvm::sys::CleanupOnSignal(unsigned long) (/home/runner/work/_temp/tc/bin/clang+++0x4ca65f4)\n #3 0x000055f7418b49d8 (/home/runner/work/_temp/tc/bin/clang+++0x4c109d8)\n #4 0x00007f6b57845330 (/lib/x86_64-linux-gnu/libc.so.6+0x45330)\n #5 0x00007f6b5789ebec pthread_kill (/lib/x86_64-linux-gnu/libc.so.6+0x9ebec)\n #6 0x00007f6b5784527e raise (/lib/x86_64-linux-gnu/libc.so.6+0x4527e)\n #7 0x00007f6b578288ff abort (/lib/x86_64-linux-gnu/libc.so.6+0x288ff)\n #8 0x00007f6b5782881b (/lib/x86_64-linux-gnu/libc.so.6+0x2881b)\n...\n#53 0x00007f6b5782a28b __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28b)\n#54 0x000055f74021c2a5 _start (/home/runner/work/_temp/tc/bin/clang+++0x35782a5)\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: riscv64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/tmp/seq_mem_facet-63616f.cpp\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-riscv64-release-lto/tmp/seq_mem_facet-63616f.sh\nclang++: note: diagnostic msg: \n\n********************\n[349/1115] Building CXX object src/ast/seq/CMakeFiles/ast_seq.dir/seq_monadic.cpp.o\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "build_fail",
+      "duration_sec": 358.458010449,
+      "error_excerpt": "[compiler ICE] clang++: /home/runner/work/llvm-miscompile-canary/llvm-miscompile-canary/llvm-project/clang/lib/AST/Expr.cpp:119: const Expr *clang::Expr::skipRValueSubobjectAdjustments(SmallVectorImpl\u003cconst Expr *\u003e \u0026, SmallVectorImpl\u003cSubobjectAdjustment\u003e \u0026) const: Assertion `BO-\u003egetRHS()-\u003eisPRValue()' failed.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /home/runner/work/_temp/tc/bin/clang++ -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/build/src -I/home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/src/src -O3 -DNDEBUG -std=gnu++20 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -mfpmath=sse -msse -msse2 -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_mem_facet.cpp.o -c /home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/src/src/ast/seq/seq_mem_facet.cpp -O2 -frandom-seed=3e77655e7ac76ec5 -Wno-error\n1.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x000056451d208a6b llvm::sys::PrintStackTrace(llvm::raw_ostream\u0026, int) (/home/runner/work/_temp/tc/bin/clang+++0x4ca7a6b)\n #1 0x000056451d205a41 llvm::sys::RunSignalHandlers() (/home/runner/work/_temp/tc/bin/clang+++0x4ca4a41)\n #2 0x000056451d2075f4 llvm::sys::CleanupOnSignal(unsigned long) (/home/runner/work/_temp/tc/bin/clang+++0x4ca65f4)\n #3 0x000056451d1719d8 (/home/runner/work/_temp/tc/bin/clang+++0x4c109d8)\n #4 0x00007f61dec45330 (/lib/x86_64-linux-gnu/libc.so.6+0x45330)\n #5 0x00007f61dec9ebec pthread_kill (/lib/x86_64-linux-gnu/libc.so.6+0x9ebec)\n #6 0x00007f61dec4527e raise (/lib/x86_64-linux-gnu/libc.so.6+0x4527e)\n #7 0x00007f61dec288ff abort (/lib/x86_64-linux-gnu/libc.so.6+0x288ff)\n #8 0x00007f61dec2881b (/lib/x86_64-linux-gnu/libc.so.6+0x2881b)\n #9 0x00007f61dec3b517 (/lib/x86_64-linux-gnu/libc.so.6+0x3b517)\n...\n#53 0x00007f61dec2a28b __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28b)\n#54 0x000056451bad92a5 _start (/home/runner/work/_temp/tc/bin/clang+++0x35782a5)\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: x86_64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/tmp/seq_mem_facet-ddd73b.cpp\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-x86_64-distro-O2/tmp/seq_mem_facet-ddd73b.sh\nclang++: note: diagnostic msg: \n\n********************\n[349/1115] Building CXX object src/ast/seq/CMakeFiles/ast_seq.dir/seq_monadic.cpp.o\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "z3",
+      "version": "z3-5.5.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "build_fail",
+      "duration_sec": 328.846362537,
+      "error_excerpt": "[compiler ICE] clang++: /home/runner/work/llvm-miscompile-canary/llvm-miscompile-canary/llvm-project/clang/lib/AST/Expr.cpp:119: const Expr *clang::Expr::skipRValueSubobjectAdjustments(SmallVectorImpl\u003cconst Expr *\u003e \u0026, SmallVectorImpl\u003cSubobjectAdjustment\u003e \u0026) const: Assertion `BO-\u003egetRHS()-\u003eisPRValue()' failed.\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and dumped files.\nStack dump:\n0.\tProgram arguments: /home/runner/work/_temp/tc/bin/clang++ -D_EXTERNAL_RELEASE -D_MP_INTERNAL -I/home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/build/src -I/home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/src/src -O3 -DNDEBUG -std=gnu++20 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -mfpmath=sse -msse -msse2 -Wall -Wno-c++98-compat -Wno-c++98-compat-pedantic -Wno-zero-length-array -Wc99-extensions -Wsuggest-override -Winconsistent-missing-override -Wno-missing-field-initializers -Wcast-qual -Wimplicit-fallthrough -Wextra-semi -Wignored-qualifiers -Wdeprecated-copy-with-user-provided-copy -Wgnu-anonymous-struct -Wcovered-switch-default -Werror=odr -Werror=return-type -Werror=delete-non-virtual-dtor -Werror=overloaded-virtual -Werror=non-virtual-dtor -Werror=null-dereference -fcolor-diagnostics -MD -MT src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -MF src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o.d -o src/ast/seq/CMakeFiles/ast_seq.dir/seq_lex_facet.cpp.o -c /home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/src/src/ast/seq/seq_lex_facet.cpp -O3 -flto=thin -march=x86-64-v3 -frandom-seed=f67fbb64d9d5bb88 -Wno-error\n1.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/src/src/ast/seq/seq_eq_facet.h:117:13: current parser token 'if'\n2.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/src/src/ast/seq/seq_eq_facet.h:42:1: parsing namespace 'seq'\n3.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: parsing function body 'seq::subst_in_trailed'\n4.\t/home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/src/src/ast/seq/seq_eq_facet.h:113:159: in compound statement ('{}')\n #0 0x000055acc73c4a6b llvm::sys::PrintStackTrace(llvm::raw_ostream\u0026, int) (/home/runner/work/_temp/tc/bin/clang+++0x4ca7a6b)\n #1 0x000055acc73c1a41 llvm::sys::RunSignalHandlers() (/home/runner/work/_temp/tc/bin/clang+++0x4ca4a41)\n #2 0x000055acc73c35f4 llvm::sys::CleanupOnSignal(unsigned long) (/home/runner/work/_temp/tc/bin/clang+++0x4ca65f4)\n #3 0x000055acc732d9d8 (/home/runner/work/_temp/tc/bin/clang+++0x4c109d8)\n #4 0x00007f1eb0e45330 (/lib/x86_64-linux-gnu/libc.so.6+0x45330)\n #5 0x00007f1eb0e9ebec pthread_kill (/lib/x86_64-linux-gnu/libc.so.6+0x9ebec)\n #6 0x00007f1eb0e4527e raise (/lib/x86_64-linux-gnu/libc.so.6+0x4527e)\n #7 0x00007f1eb0e288ff abort (/lib/x86_64-linux-gnu/libc.so.6+0x288ff)\n #8 0x00007f1eb0e2881b (/lib/x86_64-linux-gnu/libc.so.6+0x2881b)\n...\n#53 0x00007f1eb0e2a28b __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28b)\n#54 0x000055acc5c952a5 _start (/home/runner/work/_temp/tc/bin/clang+++0x35782a5)\nclang++: error: clang frontend command failed due to signal (use -v to see invocation)\nclang version 24.0.0git\nTarget: x86_64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /home/runner/work/_temp/tc/bin\nBuild config: +assertions\nclang++: note: diagnostic msg: \n********************\n\nPLEASE ATTACH THE FOLLOWING CRASH REPRODUCER FILES TO THE BUG REPORT:\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/tmp/seq_lex_facet-c02f10.cpp\nclang++: note: diagnostic msg: /home/runner/work/_temp/lmc-work/z3-linux-x86_64-release-lto/tmp/seq_lex_facet-c02f10.sh\nclang++: note: diagnostic msg: \n\n********************\n[349/1115] Building CXX object src/ast/seq/CMakeFiles/ast_seq.dir/seq_monadic.cpp.o\nninja: build stopped: subcommand failed."
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 12.383503917
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 13.677514375
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 4.638990043
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 6.818375077
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "linux-riscv64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 6.6967673229999995
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "linux-riscv64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 10.885052688
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 6.645473137
+    },
+    {
+      "package": "zlib-ng",
+      "version": "2.3.3",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 9.531305186
+    },
+    {
+      "package": "zstd",
+      "version": "v1.6.0",
+      "platform": "darwin-arm64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 57.738227667
+    },
+    {
+      "package": "zstd",
+      "version": "v1.6.0",
+      "platform": "darwin-arm64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 64.980722625
+    },
+    {
+      "package": "zstd",
+      "version": "v1.6.0",
+      "platform": "linux-aarch64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 52.021147312
+    },
+    {
+      "package": "zstd",
+      "version": "v1.6.0",
+      "platform": "linux-aarch64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 60.985121237
+    },
+    {
+      "package": "zstd",
+      "version": "v1.6.0",
+      "platform": "linux-x86_64",
+      "profile": "distro-O2",
+      "status": "pass",
+      "duration_sec": 58.959691756
+    },
+    {
+      "package": "zstd",
+      "version": "v1.6.0",
+      "platform": "linux-x86_64",
+      "profile": "release-lto",
+      "status": "pass",
+      "duration_sec": 84.081373297
+    }
+  ]
+}
